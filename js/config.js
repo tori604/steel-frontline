@@ -1,6 +1,6 @@
 /* ---------- 接続設定 ---------- */
 // オンライン対戦サーバーの接続先。Render にデプロイしたら、下の PROD_SERVER_URL をそのURLに書き換える（wss:// で始める）。
-const PROD_SERVER_URL = 'wss://steel-frontline-server.onrender.com';
+const PROD_SERVER_URL = 'wss://steel-frontline-1.onrender.com';
 const LOCAL_SERVER_URL = 'ws://localhost:8080';
 const CONFIG = {
   SERVER_URL: (['localhost', '127.0.0.1', ''].includes(location.hostname)) ? LOCAL_SERVER_URL : PROD_SERVER_URL,

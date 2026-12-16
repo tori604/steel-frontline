@@ -10,24 +10,40 @@ function netMsg(text) {
 const netSend = m => { if (online.ws && online.ws.readyState === 1) online.ws.send(JSON.stringify(m)) };
 const isHost = () => !!online.lobby && online.lobby.hostId === online.id;
 
+// つながるまで自動で再試行する（Render の無料プランは眠っていると起動に最大1分ほどかかる）
+const NET_RETRY_MS = 90000, NET_ATTEMPT_MS = 8000, NET_WAIT_MS = 2000;
+let netTry = 0;
 function netConnect(onopen) {
-  $('#lb-err').textContent = '接続しています…（初回は起動に30秒ほどかかることがあります）';
-  let ws;
-  try { ws = new WebSocket(CONFIG.url) } catch (e) { $('#lb-err').textContent = '接続できませんでした'; return }
-  online.ws = ws;
-  let opened = false;
-  ws.onopen = () => { opened = true; $('#lb-err').textContent = ''; onopen() };
-  ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data) } catch (e) { return } netHandle(m) };
-  ws.onclose = () => {
-    if (online.ws !== ws) return;
-    online.ws = null; online.lobby = null;
-    if (!opened) { $('#lb-err').textContent = 'サーバーに接続できませんでした'; return }
-    netMsg('接続が切れました');
-    $('#lobby').style.display = 'none';
-    if (game) toMenu(); else netGameExit();
+  const token = ++netTry, t0 = Date.now(), local = /^ws:/.test(CONFIG.url);
+  const status = t => { $('#lb-err').textContent = t };
+  const attempt = () => {
+    if (token !== netTry) return;
+    status(local ? '接続しています…' : 'サーバー起動中…（最大1分）');
+    let ws, opened = false, timer;
+    const retry = () => {
+      clearTimeout(timer);
+      if (token !== netTry) return;
+      if (Date.now() - t0 > NET_RETRY_MS) { status('サーバーに接続できませんでした。しばらくしてからもう一度お試しください'); return }
+      setTimeout(attempt, NET_WAIT_MS);
+    };
+    try { ws = new WebSocket(CONFIG.url) } catch (e) { retry(); return }
+    online.ws = ws;
+    // 眠っているサーバーは応答が遅いので、一定時間でやり直す
+    timer = setTimeout(() => { if (!opened) { ws.onclose = null; try { ws.close() } catch (e) {} online.ws = null; retry() } }, NET_ATTEMPT_MS);
+    ws.onopen = () => { if (token !== netTry) { ws.close(); return } opened = true; clearTimeout(timer); status(''); onopen() };
+    ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data) } catch (e) { return } netHandle(m) };
+    ws.onclose = () => {
+      if (!opened) { if (online.ws === ws) online.ws = null; retry(); return }
+      if (online.ws !== ws) return;
+      online.ws = null; online.lobby = null;
+      netMsg('接続が切れました');
+      $('#lobby').style.display = 'none';
+      if (game) toMenu(); else netGameExit();
+    };
   };
+  attempt();
 }
-function netClose() { const ws = online.ws; online.ws = null; online.lobby = null; if (ws) try { ws.close() } catch (e) {} }
+function netClose() { netTry++; const ws = online.ws; online.ws = null; online.lobby = null; if (ws) try { ws.close() } catch (e) {} }
 
 function netHandle(m) {
   if (m.t === 'welcome') online.id = m.id;
