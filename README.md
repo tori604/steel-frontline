@@ -8,6 +8,8 @@
 `index.html` をブラウザで開くだけで動きます（インストール不要）。
 GitHub Pages で公開すれば、URL を共有するだけで遊べます。
 
+公開URL：https://tori604.github.io/steel-frontline/
+
 - 推奨：PC（キーボード＋マウス）、Chrome / Edge
 - three.js などのライブラリは CDN から読み込むため、初回はインターネット接続が必要です
 
