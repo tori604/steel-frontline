@@ -1,7 +1,7 @@
 /* ---------- HUD ---------- */
 const mini=$('#mini').getContext('2d');let msgT=0;
 function say(t,dur){$('#msg').textContent=t;msgT=dur}
-function feed(a,b){const el=document.createElement('div');el.innerHTML=a&&a!==b?`<span class="t${a.team}"></span> ▸ <span class="t${b.team}"></span>`:`<span class="t${b.team}"></span> 自滅`;
+function feed(a,b){const el=document.createElement('div');el.innerHTML=a&&a!==b?`<span class="t${rel(a.team)}"></span> ▸ <span class="t${rel(b.team)}"></span>`:`<span class="t${rel(b.team)}"></span> 自滅`;
  const s=el.querySelectorAll('span');if(a&&a!==b){s[0].textContent=a.name;s[1].textContent=b.name}else s[0].textContent=b.name;
  $('#feed').prepend(el);setTimeout(()=>el.remove(),5000);while($('#feed').children.length>6)$('#feed').lastChild.remove()}
 let hitT=0;function hitMarker(head,killed){const h=$('#hitm');h.style.borderColor=killed?'#ff4d4d':head?'#ffd45a':'#fff';h.style.opacity=1;hitT=killed?.4:.2;h.style.setProperty('--s',killed?1.6:head?1.35:1.2)}
@@ -38,20 +38,20 @@ function updateHud(dt){
  for(const k of['e','f']){const el=$('#sk'+k.toUpperCase());if(!el)continue;const cd=u.cd[k],mx=u.c[k].cd;el.querySelector('.cd').style.height=(cd>0?cd/mx*100:0)+'%';el.querySelector('.c').textContent=cd>0?Math.ceil(cd):''}
  const q=$('#skQ');if(q){q.classList.toggle('ready',u.ult>=100);q.querySelector('.cd').style.height=(100-u.ult)+'%';q.querySelector('.c').textContent=u.ult>=100?'':Math.floor(u.ult)+'%'}
  // 目標
- if(G.cap){const C=G.cap,atkMe=C.atk===0,p=G.points[C.idx];
+ if(G.cap){const C=G.cap,atkMe=C.atk===myTeam,p=G.points[C.idx];
   $('#obj').innerHTML=`<div class="cap"><div class="lab">${atkMe?'攻撃':'防衛'}：拠点${p?p.label:''} ${p&&p.contested?'<b style="color:#ffd45a">争奪中</b>':''}</div><div class="t num">${fmt(C.time)}</div><div class="bar"><b style="width:${C.prog}%;background:${atkMe?'#2f7bff':'#ff5a1f'}"></b></div><div class="lab">拠点 ${C.idx+1} / ${G.points.length}</div></div>`}
- else{$('#obj').innerHTML=`<div class="sc t0">${G.score[0]}</div>`+G.points.map(p=>{const c=p.owner<0?'#ddd':p.owner===0?'#2f7bff':'#ff5a1f';const pc=Math.abs(p.prog),pcol=p.prog>0?'#2f7bff':'#ff5a1f';return`<div class="pt" style="border-color:${p.contested?'#ffd45a':c}"><i style="height:${pc}%;background:${pcol}"></i><span>${p.label}</span></div>`}).join('')+`<div class="sc t1">${G.score[1]}</div>`}
+ else{$('#obj').innerHTML=`<div class="sc t0">${G.score[myTeam]}</div>`+G.points.map(p=>{const c=p.owner<0?'#ddd':p.owner===myTeam?'#2f7bff':'#ff5a1f';const pc=Math.abs(p.prog),pcol=(p.prog>0)===(myTeam===0)?'#2f7bff':'#ff5a1f';return`<div class="pt" style="border-color:${p.contested?'#ffd45a':c}"><i style="height:${pc}%;background:${pcol}"></i><span>${p.label}</span></div>`}).join('')+`<div class="sc t1">${G.score[1-myTeam]}</div>`}
  // ターゲット情報
  const ti=$('#tinfo');if(u.alive){const h=castShot(u,eye(u),aimDir(u),150);$('#cross').classList.toggle('on',!!h.unit);if(h.unit){ti.innerHTML='';const n=document.createElement('div');n.className='t1';n.textContent=h.unit.name+'　'+h.unit.c.name;const b=document.createElement('div');b.className='b';b.innerHTML=`<b style="width:${h.unit.hp/h.unit.maxhp*100}%"></b>`;ti.append(n,b)}else ti.innerHTML=''}else ti.innerHTML='';
  // スコアボード
- const bd=$('#board');if(keys.Tab){bd.style.display='block';let s='';for(const t of[0,1]){s+=`<h4 class="t${t}" style="margin:6px 0">${t===0?'味方チーム':'敵チーム'}　撃破 ${G.kills[t]}</h4><table><tr><th>名前</th><th>機体</th><th>撃破</th><th>被撃破</th><th>与ダメージ</th></tr>`;
+ const bd=$('#board');if(keys.Tab){bd.style.display='block';let s='';for(const t of[myTeam,1-myTeam]){s+=`<h4 class="t${rel(t)}" style="margin:6px 0">${t===myTeam?'味方チーム':'敵チーム'}　撃破 ${G.kills[t]}</h4><table><tr><th>名前</th><th>機体</th><th>撃破</th><th>被撃破</th><th>与ダメージ</th></tr>`;
    for(const x of units.filter(x=>x.team===t))s+=`<tr class="${x.isPlayer?'me':''}"><td>${x.name}</td><td>${x.c.name}</td><td>${x.kills}</td><td>${x.deaths}</td><td>${Math.round(x.dmg)}</td></tr>`;s+='</table>'}bd.innerHTML=s}else bd.style.display='none';
  drawMini();
 }
 function drawMini(){const W=200,Hh=144,sx=W/(2*MX+4),sz=Hh/(2*MZ+4),X=x=>(x+MX+2)*sx,Z=z=>(z+MZ+2)*sz;
  mini.clearRect(0,0,W,Hh);mini.fillStyle='#ffffff30';for(const b of boxes)if(!b.wall){mini.fillStyle=`rgba(255,255,255,${(.15+Math.min(b.maxy,18)/30).toFixed(2)})`;mini.fillRect(X(b.minx),Z(b.minz),(b.maxx-b.minx)*sx,(b.maxz-b.minz)*sz)}
- for(const p of game.points){if(!p.g.visible)continue;mini.strokeStyle=p.owner===0?'#2f7bff':p.owner===1?'#ff5a1f':game.cap?'#ffd45a':'#ddd';mini.lineWidth=2;mini.beginPath();mini.arc(X(p.x),Z(p.z),PR*sx,0,7);mini.stroke()}
- for(const u of units){if(!u.alive||u.isPlayer)continue;if(u.team===1&&!(u.spotted>0||u.revealT>0))continue;mini.fillStyle=u.team===0?'#6fb6ff':'#ff6a3a';mini.beginPath();mini.arc(X(u.pos.x),Z(u.pos.z),3,0,7);mini.fill()}
+ for(const p of game.points){if(!p.g.visible)continue;mini.strokeStyle=p.owner===myTeam?'#2f7bff':p.owner>=0?'#ff5a1f':game.cap?'#ffd45a':'#ddd';mini.lineWidth=2;mini.beginPath();mini.arc(X(p.x),Z(p.z),PR*sx,0,7);mini.stroke()}
+ for(const u of units){if(!u.alive||u.isPlayer)continue;if(u.team!==myTeam&&!(u.spotted>0||u.revealT>0))continue;mini.fillStyle=u.team===myTeam?'#6fb6ff':'#ff6a3a';mini.beginPath();mini.arc(X(u.pos.x),Z(u.pos.z),3,0,7);mini.fill()}
  const p=player;if(p.alive){mini.save();mini.translate(X(p.pos.x),Z(p.pos.z));mini.rotate(-p.yaw);mini.fillStyle='#fff';mini.beginPath();mini.moveTo(0,-6);mini.lineTo(4,4);mini.lineTo(-4,4);mini.closePath();mini.fill();mini.restore()}}
 function renderDeadCls(){$('#deadcls').innerHTML=CLASSES.map((c,i)=>`<button data-i="${i}" class="${player.nextCi===i?'on':''}">${i+1}. ${c.name}</button>`).join('')}
 $('#deadcls').onclick=e=>{const b=e.target.closest('button');if(b){player.nextCi=+b.dataset.i;renderDeadCls()}};

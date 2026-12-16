@@ -4,12 +4,15 @@ function clearWorld(){for(const d of dnums)d.el.remove();dnums.length=0;for(cons
  for(const f of fx)scene.remove(f.m);fx.length=0;if(game)for(const p of game.points)scene.remove(p.g)}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 function startGame(){applyGfx();
- clearWorld();const mid=MODES[settings.mode].id;
+ clearWorld();const mid=MODES[settings.mode].id;myTeam=online.active?online.myTeam:0;
  game={running:true,paused:false,over:false,diff:DIFFS[settings.diff],timers:[],score:[0,0],scoreT:0,time:0,kills:[0,0],points:[],cap:null,spotT:0};
  if(mid==='dom')game.points=[[-47.5,0,'A'],[0,0,'B'],[47.4,0,'C']].map(p=>makePoint(...p));
  else{game.cap={atk:mid==='atk'?0:1,idx:0,prog:0,time:240};game.points=[[0,0,'1'],[47.4,0,'2']].map(p=>makePoint(...p));game.points[1].g.visible=false}
  if(online.active){ // オンライン：ロビーで決めた編成（net.js）
-  for(const r of online.roster){const u=createUnit(r.team,r.cls,!!r.me,r.name);if(r.me)player=u;else if(r.pid){u.remote=true;u.pid=r.pid}}
+  online.units=[];online.off={};
+  online.roster.forEach((r,i)=>{const u=createUnit(r.team,r.cls,!!r.me,r.name);u.uid=i;u.owner=r.owner;online.units.push(u);
+   if(r.me)player=u;else if(r.owner!==online.id){u.proxy=true;u.ai=null;u.snaps=[]} // 他人（またはホスト）が動かす機体は受信した位置で表示する
+  });online.sendT=0;
  }else{
  player=createUnit(0,settings.cls,true,'あなた');
  const rest=shuffle([0,1,2,3,4,5].filter(i=>i!==settings.cls));rest.forEach((ci,i)=>createUnit(0,ci,false,'ALPHA-'+(i+2)));
@@ -22,32 +25,32 @@ function startGame(){applyGfx();
 }
 function endGame(win){if(game.over)return;game.over=true;mouseDown=false;
  setTimeout(()=>{try{document.exitPointerLock()}catch(e){}
-  $('#rest').textContent=win===0?'勝利':'敗北';$('#rest').style.color=win===0?'#7fe8ff':'#ff9a6a';
-  $('#ress').textContent=win===0?'見事な勝利です。優雅な戦いぶりでした。':'惜しい戦いでした。機体や作戦を変えて再挑戦しましょう。';
-  $('#resb').innerHTML=`<p class="num" style="font-size:22px">撃破 ${player.kills}　/　被撃破 ${player.deaths}　/　与ダメージ ${Math.round(player.dmg)}</p><p>チーム撃破数：味方 ${game.kills[0]}　敵 ${game.kills[1]}</p>`;
+  $('#rest').textContent=win===myTeam?'勝利':'敗北';$('#rest').style.color=win===myTeam?'#7fe8ff':'#ff9a6a';
+  $('#ress').textContent=win===myTeam?'見事な勝利です。優雅な戦いぶりでした。':'惜しい戦いでした。機体や作戦を変えて再挑戦しましょう。';
+  $('#resb').innerHTML=`<p class="num" style="font-size:22px">撃破 ${player.kills}　/　被撃破 ${player.deaths}　/　与ダメージ ${Math.round(player.dmg)}</p><p>チーム撃破数：味方 ${game.kills[myTeam]}　敵 ${game.kills[1-myTeam]}</p>`;
   $('#result').style.display='grid';$('#dead').style.display='none'},1200);
- say(win===0?'勝利！':'敗北…',3)}
+ say(win===myTeam?'勝利！':'敗北…',3)}
 function toMenu(){if(game){game.running=false}try{document.exitPointerLock()}catch(e){}clearWorld();game=null;
  for(const id of['#hud','#pause','#dead','#result'])$(id).style.display='none';$('#menu').style.display='grid';renderMenu();netGameExit()}
 
 function updateUnits(dt){
  for(const u of units){
-  if(!u.alive){if(!game.over){u.respawnT-=dt;if(u.respawnT<=0){spawn(u);if(u.isPlayer){$('#dead').style.display='none';buildSkillHud()}}}continue}
+  if(!u.alive){if(u.proxy){proxyUpdate(u,dt);continue}if(!game.over){u.respawnT-=dt;if(u.respawnT<=0){spawn(u);if(u.isPlayer){$('#dead').style.display='none';buildSkillHud()}}}continue}
   for(const k in u.buf)if(u.buf[k]>0)u.buf[k]-=dt;
   u.cd.e=Math.max(0,u.cd.e-dt);u.cd.f=Math.max(0,u.cd.f-dt);u.fireT-=dt;u.recoil=Math.max(0,u.recoil-dt*8);
   u.ult=Math.min(100,u.ult+dt*.6);u.revealT-=dt;u.spotted-=dt;
   if(u.tshieldT>0){u.tshieldT-=dt;if(u.tshieldT<=0)u.tshield=0}
   if(u.reloadT>0){u.reloadT-=dt;if(u.reloadT<=0){u.reloadT=0;u.ammo=u.c.wpn.mag}}
   if(Math.abs(u.pos.x-sideOf(u.team)*80)<6.5&&Math.abs(u.pos.z)<16)heal(u,null,70*dt);
-  if(u.isPlayer)playerControl(dt);else if(!game.over)botThink(u,dt);else locomote(u,new V3(),false,false,dt);
+  if(u.isPlayer)playerControl(dt);else if(u.proxy)proxyUpdate(u,dt);else if(!game.over)botThink(u,dt);else locomote(u,new V3(),false,false,dt);
   if(u.charge){u.charge.t-=dt;for(const e of units){if(!e.alive||e.team===u.team||u.charge.hit.has(e))continue;if(Math.hypot(e.pos.x-u.pos.x,e.pos.z-u.pos.z)<2.6&&Math.abs(e.pos.y-u.pos.y)<3){u.charge.hit.add(e);damage(e,40,u,{});e.vel.x+=u.dashDir.x*18;e.vel.z+=u.dashDir.z*18;e.vel.y+=6}}if(u.charge.t<=0)u.charge=null}
-  physics(u,dt);
+  if(!u.proxy)physics(u,dt);
   if(u.mech){const m=u.mech;m.g.position.copy(u.pos);m.g.rotation.y=u.yaw;const sp=Math.hypot(u.vel.x,u.vel.z);u.phase+=sp*dt*.9;const sw=u.onGround?Math.sin(u.phase)*.55*Math.min(1,sp/9):.25;
    m.legL.rotation.x=sw;m.legR.rotation.x=-sw;m.torso.rotation.x=0;m.gun.rotation.x=u.pitch*.6;
    if(u.flashT>0){u.flashT-=dt;const f=Math.max(0,u.flashT/.12);m.mats[0].emissive.setRGB(f,f*.6,f*.4);m.mats[1].emissive.setRGB(f,f*.6,f*.4);m.flashing=true}else if(m.flashing){m.mats[0].emissive.setRGB(0,0,0);m.mats[1].emissive.setRGB(0,0,0);m.flashing=false}
-   const op=u.buf.stealth>0?(u.team===0?.35:.06):1;if(m.op!==op){setOpacity(m,op);m.op=op}
-   if((u.thrust||u.sprinting||u.dashT>0)&&settings.gfx<2){u.flameT=(u.flameT||0)-dt;if(u.flameT<=0){u.flameT=.035;const b=hfwd(u).multiplyScalar(-.9),r=hright(u);for(const sd of[-.45,.45])puff(new V3(u.pos.x+b.x+r.x*sd,u.pos.y+(u.thrust?2.0:2.3),u.pos.z+b.z+r.z*sd),{color:new THREE.Color(TEAMCOL[u.team].glow).multiplyScalar(2),size:.55,life:.18,grow:-.4,vel:new V3(b.x*3,u.thrust?-6:-1,b.z*3)})}}
-   m.marker.position.set(u.pos.x,u.pos.y+4.7,u.pos.z);m.marker.visible=u.team===0||(u.revealT>0)}
+   const op=u.buf.stealth>0?(u.team===myTeam?.35:.06):1;if(m.op!==op){setOpacity(m,op);m.op=op}
+   if((u.thrust||u.sprinting||u.dashT>0)&&settings.gfx<2){u.flameT=(u.flameT||0)-dt;if(u.flameT<=0){u.flameT=.035;const b=hfwd(u).multiplyScalar(-.9),r=hright(u);for(const sd of[-.45,.45])puff(new V3(u.pos.x+b.x+r.x*sd,u.pos.y+(u.thrust?2.0:2.3),u.pos.z+b.z+r.z*sd),{color:new THREE.Color(TEAMCOL[rel(u.team)].glow).multiplyScalar(2),size:.55,life:.18,grow:-.4,vel:new V3(b.x*3,u.thrust?-6:-1,b.z*3)})}}
+   m.marker.position.set(u.pos.x,u.pos.y+4.7,u.pos.z);m.marker.visible=u.team===myTeam||(u.revealT>0)}
  }
 }
 function playerControl(dt){
@@ -67,7 +70,7 @@ function updateWorld(dt){
   else if(f.k==='boom'){f.m.scale.setScalar(.3+(1-k)*f.r);f.m.material.opacity=k*.5}else if(f.k==='grp')f.mat.opacity=k*.7;else f.m.material.opacity=k*.9;
   if(f.life<=0){scene.remove(f.m);(f.mat||f.m.material).dispose();fx.splice(i,1)}}
  for(let i=game.timers.length-1;i>=0;i--){const t=game.timers[i];t.t-=dt;if(t.t<=0){game.timers.splice(i,1);t.fn()}}
- game.spotT-=dt;if(game.spotT<=0&&player.alive){game.spotT=.25;const o=eye(player),d=aimDir(player);for(const e of units){if(e.team!==1||!e.alive)continue;const v=new V3(e.pos.x,e.pos.y+1.8,e.pos.z);const dd=v.clone().sub(o);const L=dd.length();if(L<130&&dd.dot(d)/L>.55&&los(o,v))e.spotted=1.2}}
+ game.spotT-=dt;if(game.spotT<=0&&player.alive){game.spotT=.25;const o=eye(player),d=aimDir(player);for(const e of units){if(e.team===myTeam||!e.alive)continue;const v=new V3(e.pos.x,e.pos.y+1.8,e.pos.z);const dd=v.clone().sub(o);const L=dd.length();if(L<130&&dd.dot(d)/L>.55&&los(o,v))e.spotted=1.2}}
 }
 let deathCam=0;
 function updateCamera(dt){const u=player;
@@ -78,7 +81,7 @@ function updateCamera(dt){const u=player;
  else{deathCam+=dt*.3;const p=u.pos;camera.position.set(p.x+Math.sin(deathCam)*12,p.y+10,p.z+Math.cos(deathCam)*12);camera.lookAt(p.x,p.y+1,p.z);$('#deadt').textContent=`撃破されました　再出撃まで ${Math.ceil(u.respawnT)}`}}
 let last=performance.now();
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.033,(now-last)/1000);last=now;
- if(game&&game.running){if(!game.paused){game.time+=dt;updateUnits(dt);updateProjs(dt);updateBeams(dt);updateWorld(dt);if(!game.over)updateMode(dt)}updateCamera(dt);updateHud(dt)}
+ if(game&&game.running){if(!game.paused){game.time+=dt;updateUnits(dt);updateProjs(dt);updateBeams(dt);updateWorld(dt);if(!game.over)updateMode(dt)}updateCamera(dt);updateHud(dt);if(online.active)netTick(now)}
  else{const t=now/1000;camera.position.set(Math.sin(t*.08)*60,22,Math.cos(t*.08)*45);camera.lookAt(0,2,0);camera.fov=60;camera.updateProjectionMatrix()}
  if(composer&&GFX[settings.gfx].bloom)composer.render();else renderer.render(scene,camera)}
 buildNav();applyGfx();

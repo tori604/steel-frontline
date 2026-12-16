@@ -5,7 +5,7 @@ const MK=[markerTex('#6fb6ff'),markerTex('#ff6a3a')];
 const PALS={striker:{body:0xe6e7e3,sec:0x8d9196,dark:0x3c3f44},bulwark:{body:0x585b5f,sec:0x9a9270,dark:0x34363a},falcon:{body:0xd3d6da,sec:0x3d4759,dark:0x2b2f36},
  mender:{body:0xe3e5e1,sec:0x8fb5ae,dark:0x3d4246},phantom:{body:0x3b3e45,sec:0xd8d9d4,dark:0x24272c},howitzer:{body:0x5f6e45,sec:0x8a7d55,dark:0x3b3d3a}};
 function buildMech(cid,team){
- const T=TEAMCOL[team],P=PALS[cid],g=new THREE.Group(),mats=[];
+ const T=TEAMCOL[rel(team)],P=PALS[cid],g=new THREE.Group(),mats=[];
  const S=(c,o)=>{const m=new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.5,metalness:.35,envMapIntensity:.6},o||{}));mats.push(m);return m};
  const Gl=c=>{const m=new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(1.7),toneMapped:false});mats.push(m);return m};
  const body=S(P.body),sec=S(P.sec),dark=S(P.dark,{roughness:.8}),trim=S(T.trim,{roughness:.45}),glow=Gl(T.glow);
@@ -83,7 +83,7 @@ function buildMech(cid,team){
    B(.55,.5,.6,body,s*.62,.75,.45,torso);for(const o of[-.15,.15])C(.08,1.9,dark,s*.62+o,1.7,.4,torso,0,0,s*-.22)}
   gun=grp(1.02,.72,-.25,torso);B(.6,.6,2.2,body,0,0,-.3,gun);B(.62,.62,.3,sec,0,0,-1.2,gun);B(.55,.55,.05,dark,0,0,-1.42,gun);B(.62,.62,.08,trim,0,0,-.95,gun);
  }
- const marker=new THREE.Sprite(new THREE.SpriteMaterial({map:MK[team],depthTest:false,transparent:true}));marker.scale.set(.9,.9,1);marker.renderOrder=9;scene.add(marker);
+ const marker=new THREE.Sprite(new THREE.SpriteMaterial({map:MK[rel(team)],depthTest:false,transparent:true}));marker.scale.set(.9,.9,1);marker.renderOrder=9;scene.add(marker);
  return{g,mats,legL,legR,torso,gun,marker};
 }
 function setOpacity(m,o){for(const x of m.mats){x.transparent=o<1;x.opacity=o;x.depthWrite=o>=1}}

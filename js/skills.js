@@ -1,7 +1,7 @@
 /* ---------- スキル ---------- */
 function moveOrFwd(u){if(u.isPlayer){const w=new V3(),f=hfwd(u),r=hright(u);if(keys.KeyW)w.add(f);if(keys.KeyS)w.sub(f);if(keys.KeyD)w.add(r);if(keys.KeyA)w.sub(r);if(w.lengthSq())return w.normalize()}return hfwd(u)}
 function addShield(u){const f=hfwd(u);const s={team:u.team,x:u.pos.x+f.x*2.6,z:u.pos.z+f.z*2.6,y0:u.pos.y,yaw:u.yaw,hw:2.4,hp:600,life:10,flash:0};
- s.m=new THREE.Mesh(new THREE.BoxGeometry(4.8,3.6,.16),new THREE.MeshBasicMaterial({color:TEAMCOL[u.team].glow,transparent:true,opacity:.35,depthWrite:false,side:THREE.DoubleSide}));
+ s.m=new THREE.Mesh(new THREE.BoxGeometry(4.8,3.6,.16),new THREE.MeshBasicMaterial({color:TEAMCOL[rel(u.team)].glow,transparent:true,opacity:.35,depthWrite:false,side:THREE.DoubleSide}));
  s.m.position.set(s.x,s.y0+1.8,s.z);s.m.rotation.y=s.yaw;scene.add(s.m);shields.push(s)}
 function addZone(u){const z={team:u.team,owner:u,pos:new V3(u.pos.x,u.pos.y,u.pos.z),r:6,life:6};
  z.m=new THREE.Mesh(new THREE.CylinderGeometry(6,6,2.4,40,1,true),new THREE.MeshBasicMaterial({color:0x6dffb0,transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide}));
@@ -41,7 +41,7 @@ function updateBeams(dt){let used=0;
   for(const s of shields){if(s.team===u.team)continue;const t=rayShield(o,d,s);if(t<block){block=t;hitShield(s,260*dt)}}
   if(d.y<0)block=Math.min(block,-o.y/d.y);
   for(const e of units){if(!e.alive||e.team===u.team)continue;const t=Math.min(raySphere(o,d,e.pos.x,e.pos.y+1.4,e.pos.z,1.1),raySphere(o,d,e.pos.x,e.pos.y+2.6,e.pos.z,.7));if(t<block)damage(e,230*dt,u,{})}
-  let m=beamPool[used];if(!m){m=new THREE.Mesh(unitBox,new THREE.MeshBasicMaterial({color:TEAMCOL[u.team].glow,transparent:true,opacity:.8,depthWrite:false}));scene.add(m);beamPool.push(m)}
+  let m=beamPool[used];if(!m){m=new THREE.Mesh(unitBox,new THREE.MeshBasicMaterial({color:TEAMCOL[rel(u.team)].glow,transparent:true,opacity:.8,depthWrite:false}));scene.add(m);beamPool.push(m)}
   used++;const a=muzzle(u),b=o.clone().addScaledVector(d,block);m.visible=true;m.scale.set(.5,.5,a.distanceTo(b));m.position.copy(a).add(b).multiplyScalar(.5);m.lookAt(b)}
  for(let i=used;i<beamPool.length;i++)beamPool[i].visible=false}
 

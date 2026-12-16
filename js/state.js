@@ -6,5 +6,8 @@ const aimDir=u=>new V3(-Math.sin(u.yaw)*Math.cos(u.pitch),Math.sin(u.pitch),-Mat
 const hfwd=u=>new V3(-Math.sin(u.yaw),0,-Math.cos(u.yaw));
 const hright=u=>new V3(Math.cos(u.yaw),0,-Math.sin(u.yaw));
 const later=(t,fn)=>game.timers.push({t,fn});
-const sideOf=team=>MODES[settings.mode].id==='def'?(team===0?1:-1):(team===0?-1:1);
+// データ上は team 0 = Aチーム、team 1 = Bチームで固定。見た目の敵味方は myTeam から相対で決める（rel）
+let myTeam=0;const rel=t=>t===myTeam?0:1;
+// 出撃側：ポイントキャプチャーは攻撃側が左(-)・防衛側が右(+)、ドミネーションはAが左
+const sideOf=team=>game&&game.cap?(team===game.cap.atk?-1:1):(team===0?-1:1);
 

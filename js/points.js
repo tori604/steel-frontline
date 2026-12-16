@@ -17,17 +17,17 @@ function updateMode(dt){
   C.time-=dt;
   if(C.prog>=100){p.g.visible=false;C.idx++;C.prog=0;
    if(C.idx>=G.points.length)return endGame(C.atk);
-   C.time+=150;G.points[C.idx].g.visible=true;say(C.atk===0?'拠点を確保しました。次の拠点へ！':'拠点を奪われました。次の拠点で迎え撃ちましょう',2.5);
+   C.time+=150;G.points[C.idx].g.visible=true;say(C.atk===myTeam?'拠点を確保しました。次の拠点へ！':'拠点を奪われました。次の拠点で迎え撃ちましょう',2.5);
    for(const u of units)if(u.ai)u.ai.t=0}
   if(C.time<=0){C.time=0;if(a===0)return endGame(1-C.atk)}
-  const col=p.contested?0xffd45a:PCOL[C.atk];const pul=.12+.08*Math.sin(G.time*6);p.ringM.color.setHex(col);p.colM.color.setHex(col);p.diskM.color.setHex(col);p.colM.opacity=a>0?pul+.06:.1}
+  const col=p.contested?0xffd45a:PCOL[rel(C.atk)];const pul=.12+.08*Math.sin(G.time*6);p.ringM.color.setHex(col);p.colM.color.setHex(col);p.diskM.color.setHex(col);p.colM.opacity=a>0?pul+.06:.1}
  else{for(const p of G.points){const c=countOn(p);p.contested=c[0]>0&&c[1]>0;
    if(c[0]>0&&c[1]===0)p.prog=Math.min(100,p.prog+dt*capRate(c[0]));
    if(c[1]>0&&c[0]===0)p.prog=Math.max(-100,p.prog-dt*capRate(c[1]));
    const was=p.owner;
    if(p.prog>=100)p.owner=0;else if(p.prog<=-100)p.owner=1;else if((p.owner===0&&p.prog<=0)||(p.owner===1&&p.prog>=0))p.owner=-1;
-   if(was!==p.owner&&p.owner>=0)say(`拠点${p.label}を${p.owner===0?'確保し':'奪取され'}ました`,1.8);
-   const col=p.contested?0xffd45a:p.owner<0?NEU:PCOL[p.owner];p.ringM.color.setHex(col);p.diskM.color.setHex(col);p.colM.color.setHex(col)}
+   if(was!==p.owner&&p.owner>=0)say(`拠点${p.label}を${p.owner===myTeam?'確保し':'奪取され'}ました`,1.8);
+   const col=p.contested?0xffd45a:p.owner<0?NEU:PCOL[rel(p.owner)];p.ringM.color.setHex(col);p.diskM.color.setHex(col);p.colM.color.setHex(col)}
   G.scoreT+=dt;if(G.scoreT>=1){G.scoreT-=1;for(const p of G.points)if(p.owner>=0)G.score[p.owner]++;
    if(G.score[0]>=120)return endGame(0);if(G.score[1]>=120)return endGame(1)}}
 }

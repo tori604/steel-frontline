@@ -32,7 +32,7 @@ function fire(u){
  const w=u.c.wpn;if(u.fireT>0||u.reloadT>0||u.buf.beam>0||u.dashT>0)return;
  if(u.ammo<=0){startReload(u);return}
  u.ammo--;u.fireT=w.rate*(u.buf.od>0?.6:1);u.recoil=1;breakStealth(u);
- const o=eye(u),d=aimDir(u),col=TEAMCOL[u.team].shot,mz=muzzle(u);
+ const o=eye(u),d=aimDir(u),col=TEAMCOL[rel(u.team)].shot,mz=muzzle(u);
  if(w.proj){spawnProj(u,o.clone().addScaledVector(d,1.5),d.clone().multiplyScalar(w.proj.spd),w.dmg,w.proj.r,w.proj.grav,0xffb347,.35)}
  else{const n=w.pellets||1;for(let i=0;i<n;i++){
   const dd=spreadDir(d,w.spread*(u.zoomed?0:1)*(u.isPlayer?1:1.2));const h=castShot(u,o,dd,w.range);
@@ -40,7 +40,7 @@ function fire(u){
   if(h.unit){let dm=w.dmg*(h.head?(w.head||1.5):1);if(w.pellets){const dist=h.t;dm*=dist<12?1:Math.max(.35,1-(dist-12)/30)}damage(h.unit,dm,u,{head:h.head,pt:end});if(u.isPlayer)spark(end,h.head?0xffd45a:0xffffff,h.head?.9:.6)}
   else{if(h.shield)hitShield(h.shield,w.dmg);if(u.isPlayer&&h.t<w.range)spark(end,0x9a948a,.35)}
   beam(mz,end,col,w.zoom?.12:.04,w.zoom?.22:.05)}}
- if(!u.isPlayer||!u.zoomed){const fl=puff(mz,{color:new THREE.Color(w.zoom?TEAMCOL[u.team].glow:0xffd28a).multiplyScalar(2.2),size:w.proj?1.3:.9,life:.05});if(u.isPlayer){fl.material.depthTest=false;fl.renderOrder=8}}
+ if(!u.isPlayer||!u.zoomed){const fl=puff(mz,{color:new THREE.Color(w.zoom?TEAMCOL[rel(u.team)].glow:0xffd28a).multiplyScalar(2.2),size:w.proj?1.3:.9,life:.05});if(u.isPlayer){fl.material.depthTest=false;fl.renderOrder=8}}
  sfx(w.snd,u.isPlayer?1:.7,u.isPlayer?null:u.pos);
  if(u.ammo<=0)startReload(u);
 }
@@ -48,6 +48,7 @@ function hitShield(s,dm){s.hp-=dm;s.flash=.1}
 function heal(u,src,amt){if(!u.alive)return;const a=Math.min(amt,u.maxhp-u.hp);if(a<=0)return;u.hp+=a;if(src){src.ult=Math.min(100,src.ult+a*.08)}}
 function damage(t,amt,src,opt={}){
  if(!t.alive||game.over)return;
+ if(t.proxy)return; // 段階3：他人の機体へのダメージはまだ同期しない（段階4で対応）
  if(t.buf.od>0)amt*=.6;
  if(t.tshield>0){const a=Math.min(t.tshield,amt);t.tshield-=a;amt-=a}
  t.hp-=amt;t.hurtT=.4;if(src){t.lastBy=src;src.dmg+=amt;src.ult=Math.min(100,src.ult+amt*.07)}
