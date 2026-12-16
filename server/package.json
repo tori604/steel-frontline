@@ -1,0 +1,10 @@
+{
+  "name": "steel-frontline-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "STEEL FRONTLINE 用 WebSocket 中継サーバー（部屋管理とメッセージ中継のみ）",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": { "ws": "^8.18.0" }
+}

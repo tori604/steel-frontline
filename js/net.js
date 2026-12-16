@@ -1,0 +1,115 @@
+/* ---------- オンライン（ロビー） ---------- */
+// 段階2：部屋の作成・参加、チーム／機体選択、ホストの開始まで。
+// 試合中の同期（位置・戦闘など）は段階3以降。今は他プレイヤーの機体もこの端末のボットが動かす仮の状態。
+const online = { ws: null, id: 0, lobby: null, active: false, roster: null, saved: null };
+
+function netMsg(text) {
+  const el = $('#netmsg'); el.textContent = text; el.style.display = 'block';
+  clearTimeout(netMsg.t); netMsg.t = setTimeout(() => { el.style.display = 'none' }, 5000);
+}
+const netSend = m => { if (online.ws && online.ws.readyState === 1) online.ws.send(JSON.stringify(m)) };
+const isHost = () => !!online.lobby && online.lobby.hostId === online.id;
+
+function netConnect(onopen) {
+  $('#lb-err').textContent = '接続しています…（初回は起動に30秒ほどかかることがあります）';
+  let ws;
+  try { ws = new WebSocket(CONFIG.url) } catch (e) { $('#lb-err').textContent = '接続できませんでした'; return }
+  online.ws = ws;
+  let opened = false;
+  ws.onopen = () => { opened = true; $('#lb-err').textContent = ''; onopen() };
+  ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data) } catch (e) { return } netHandle(m) };
+  ws.onclose = () => {
+    if (online.ws !== ws) return;
+    online.ws = null; online.lobby = null;
+    if (!opened) { $('#lb-err').textContent = 'サーバーに接続できませんでした'; return }
+    netMsg('接続が切れました');
+    $('#lobby').style.display = 'none';
+    if (game) toMenu(); else netGameExit();
+  };
+}
+function netClose() { const ws = online.ws; online.ws = null; online.lobby = null; if (ws) try { ws.close() } catch (e) {} }
+
+function netHandle(m) {
+  if (m.t === 'welcome') online.id = m.id;
+  else if (m.t === 'lobby') {
+    const was = online.lobby; online.lobby = m;
+    $('#lb-conn').style.display = 'none'; $('#lb-room').style.display = 'block'; $('#lobby').style.display = 'grid';
+    if (was && was.started && !m.started && online.active) { /* 試合後にロビーへ戻った */ }
+    renderLobby();
+  }
+  else if (m.t === 'err') { $('#lb-err').textContent = m.msg; $('#lb-rerr').textContent = m.msg }
+  else if (m.t === 'start') startOnline();
+}
+
+/* --- ロビー画面 --- */
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const NET_MODES = [['dom', 'ドミネーション'], ['cap', 'ポイントキャプチャー（Aが攻撃）']];
+function renderLobby() {
+  const L = online.lobby; if (!L) return;
+  const me = L.players.find(p => p.id === online.id), host = isHost();
+  $('#lb-rcode').textContent = L.code;
+  for (const [t, el, cn] of [[0, '#lb-ta', '#lb-na'], [1, '#lb-tb', '#lb-nb']]) {
+    const ps = L.players.filter(p => p.team === t);
+    let h = ps.map(p => `<div class="pl ${p.id === online.id ? 'me' : ''}"><span>${esc(p.name)}</span>${p.id === L.hostId ? '<span class="tag">ホスト</span>' : ''}${p.id === online.id ? '<span class="tag">あなた</span>' : ''}<span class="cn">${CLASSES[p.cls].name}</span></div>`).join('');
+    for (let i = ps.length; i < L.teamSize; i++) h += `<div class="pl bot"><span>BOT</span></div>`;
+    $(el).innerHTML = h; $(cn).textContent = `(${ps.length}/${L.teamSize})`;
+  }
+  $('#lb-ja').disabled = !me || me.team === 0 || L.players.filter(p => p.team === 0).length >= L.teamSize;
+  $('#lb-jb').disabled = !me || me.team === 1 || L.players.filter(p => p.team === 1).length >= L.teamSize;
+  $('#lb-cls').innerHTML = CLASSES.map((c, i) => `<button data-i="${i}" aria-pressed="${me && me.cls === i}">${mechIcon(i)}<span>${c.name}<br><small>${c.role}</small></span></button>`).join('');
+  $('#lb-mode').innerHTML = NET_MODES.map(([id, nm]) => `<button data-v="${id}" aria-pressed="${L.mode === id}" ${host ? '' : 'disabled'}>${nm}</button>`).join('');
+  $('#lb-diff').innerHTML = DIFFS.map((d, i) => `<button data-v="${i}" aria-pressed="${L.diff === i}" ${host ? '' : 'disabled'}>ボット：${d.name}</button>`).join('');
+  const st = $('#lb-start'); st.disabled = !host || L.started;
+  st.textContent = host ? (L.started ? '試合中…' : '開始する') : 'ホストの開始待ち';
+}
+$('#lb-cls').onclick = e => { const b = e.target.closest('button'); if (b) netSend({ t: 'cls', cls: +b.dataset.i }) };
+$('#lb-mode').onclick = e => { const b = e.target.closest('button'); if (b && isHost()) netSend({ t: 'opts', mode: b.dataset.v, diff: online.lobby.diff }) };
+$('#lb-diff').onclick = e => { const b = e.target.closest('button'); if (b && isHost()) netSend({ t: 'opts', mode: online.lobby.mode, diff: +b.dataset.v }) };
+$('#lb-ja').onclick = () => netSend({ t: 'team', team: 0 });
+$('#lb-jb').onclick = () => netSend({ t: 'team', team: 1 });
+$('#lb-start').onclick = () => { if (isHost()) netSend({ t: 'start' }) };
+$('#lb-copy').onclick = () => { try { navigator.clipboard.writeText(online.lobby.code); netMsg('部屋コードをコピーしました') } catch (e) {} };
+$('#lb-leave').onclick = leaveLobby;
+$('#lb-back').onclick = leaveLobby;
+function leaveLobby() { netClose(); $('#lobby').style.display = 'none'; $('#lb-conn').style.display = 'block'; $('#lb-room').style.display = 'none'; $('#lb-err').textContent = '' }
+
+const savedName = () => { try { return localStorage.getItem('sf-name') || '' } catch (e) { return '' } };
+const myName = () => { const n = $('#lb-name').value.trim() || 'PLAYER'; try { localStorage.setItem('sf-name', n) } catch (e) {} return n };
+$('#online').onclick = () => {
+  $('#lb-name').value = savedName(); $('#lb-err').textContent = ''; $('#lb-rerr').textContent = '';
+  $('#lb-conn').style.display = 'block'; $('#lb-room').style.display = 'none'; $('#lobby').style.display = 'grid';
+};
+$('#lb-create').onclick = () => { const n = myName(); netClose(); netConnect(() => netSend({ t: 'create', name: n })) };
+$('#lb-join').onclick = () => {
+  const code = $('#lb-code').value.trim().toUpperCase();
+  if (code.length !== 6) { $('#lb-err').textContent = '部屋コードは6文字です'; return }
+  const n = myName(); netClose(); netConnect(() => netSend({ t: 'join', name: n, code }));
+};
+$('#lb-code').addEventListener('keydown', e => { if (e.key === 'Enter') $('#lb-join').click() });
+
+/* --- 試合開始：ロビーの内容から編成を作る --- */
+// チーム番号はこの端末から見た「自分のチーム=0」に直す（既存のゲームが team 0 を自軍として作られているため）
+function startOnline() {
+  const L = online.lobby, me = L.players.find(p => p.id === online.id); if (!me) return;
+  const rel = p => p.team === me.team ? 0 : 1;
+  const roster = [];
+  for (const t of [0, 1]) {
+    const hs = L.players.filter(p => rel(p) === t);
+    if (t === 0) hs.sort((a, b) => (b.id === online.id) - (a.id === online.id));
+    for (const p of hs) roster.push({ team: t, cls: p.cls, name: p.name, pid: p.id, me: p.id === online.id });
+    for (let i = hs.length; i < L.teamSize; i++) roster.push({ team: t, cls: Math.random() * CLASSES.length | 0, name: (t === 0 ? 'ALPHA-' : 'BRAVO-') + (i + 1), bot: true });
+  }
+  online.saved = { mode: settings.mode, diff: settings.diff };
+  settings.diff = L.diff;
+  settings.mode = L.mode === 'dom' ? 0 : (me.team === 0 ? 1 : 2);   // チームAが攻撃側
+  online.roster = roster; online.active = true;
+  $('#lobby').style.display = 'none';
+  initAudio(); startGame();
+}
+// 試合を抜けたとき（toMenu から呼ばれる）：設定を戻し、まだ接続していればロビーへ
+function netGameExit() {
+  if (online.saved) { settings.mode = online.saved.mode; settings.diff = online.saved.diff; online.saved = null; renderMenu() }
+  const was = online.active; online.active = false; online.roster = null;
+  if (!was) return;
+  if (online.ws) { if (isHost()) netSend({ t: 'reset' }); $('#lobby').style.display = 'grid' }
+}

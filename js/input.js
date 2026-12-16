@@ -16,7 +16,7 @@ document.addEventListener('pointerlockerror',()=>{freeLook=true;resume()});
 function resume(){if(!game)return;game.paused=false;$('#pause').style.display='none'}
 $('#resume').onclick=()=>{lock();if(freeLook)resume()};
 $('#quit').onclick=()=>toMenu();
-$('#again').onclick=()=>{startGame()};
+$('#again').onclick=()=>{if(online.active)toMenu();else startGame()};
 $('#tomenu').onclick=()=>toMenu();
 $('#go').onclick=()=>{try{localStorage.setItem('sf-set',JSON.stringify(settings))}catch(e){}initAudio();startGame()};
 

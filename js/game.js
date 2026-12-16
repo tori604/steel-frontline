@@ -8,9 +8,13 @@ function startGame(){applyGfx();
  game={running:true,paused:false,over:false,diff:DIFFS[settings.diff],timers:[],score:[0,0],scoreT:0,time:0,kills:[0,0],points:[],cap:null,spotT:0};
  if(mid==='dom')game.points=[[-47.5,0,'A'],[0,0,'B'],[47.4,0,'C']].map(p=>makePoint(...p));
  else{game.cap={atk:mid==='atk'?0:1,idx:0,prog:0,time:240};game.points=[[0,0,'1'],[47.4,0,'2']].map(p=>makePoint(...p));game.points[1].g.visible=false}
+ if(online.active){ // オンライン：ロビーで決めた編成（net.js）
+  for(const r of online.roster){const u=createUnit(r.team,r.cls,!!r.me,r.name);if(r.me)player=u;else if(r.pid){u.remote=true;u.pid=r.pid}}
+ }else{
  player=createUnit(0,settings.cls,true,'あなた');
  const rest=shuffle([0,1,2,3,4,5].filter(i=>i!==settings.cls));rest.forEach((ci,i)=>createUnit(0,ci,false,'ALPHA-'+(i+2)));
  shuffle([0,1,2,3,4,5]).forEach((ci,i)=>createUnit(1,ci,false,'BRAVO-'+(i+1)));
+ }
  $('#menu').style.display='none';$('#result').style.display='none';$('#dead').style.display='none';$('#hud').style.display='block';$('#feed').innerHTML='';
  buildSkillHud();
  say(mid==='dom'?'拠点A・B・Cを確保し、先に120点を目指しましょう':mid==='atk'?'攻撃側：制限時間内に拠点1、続けて拠点2を確保せよ':'防衛側：拠点を守り抜け',3.5);
@@ -24,7 +28,7 @@ function endGame(win){if(game.over)return;game.over=true;mouseDown=false;
   $('#result').style.display='grid';$('#dead').style.display='none'},1200);
  say(win===0?'勝利！':'敗北…',3)}
 function toMenu(){if(game){game.running=false}try{document.exitPointerLock()}catch(e){}clearWorld();game=null;
- for(const id of['#hud','#pause','#dead','#result'])$(id).style.display='none';$('#menu').style.display='grid';renderMenu()}
+ for(const id of['#hud','#pause','#dead','#result'])$(id).style.display='none';$('#menu').style.display='grid';renderMenu();netGameExit()}
 
 function updateUnits(dt){
  for(const u of units){
