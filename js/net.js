@@ -1,7 +1,7 @@
 /* ---------- オンライン（ロビー） ---------- */
 // 段階2：部屋の作成・参加、チーム／機体選択、ホストの開始まで。
 // 試合中の同期（位置・戦闘など）は段階3以降。今は他プレイヤーの機体もこの端末のボットが動かす仮の状態。
-const online = { ws: null, id: 0, lobby: null, active: false, roster: null, saved: null, myTeam: 0, units: [], off: {}, sendT: 0 };
+const online = { ws: null, id: 0, lobby: null, active: false, roster: null, saved: null, myTeam: 0, hostId: 0, units: [], off: {}, sendT: 0, outAll: [], outHost: [], dmgAcc: {}, shdAcc: {}, hpSent: {}, win: {}, seq: 0 };
 
 function netMsg(text) {
   const el = $('#netmsg'); el.textContent = text; el.style.display = 'block';
@@ -119,69 +119,11 @@ function startOnline(m) {
   online.saved = { mode: settings.mode, diff: settings.diff };
   settings.diff = L.diff;
   settings.mode = L.mode === 'dom' ? 0 : 1;   // ポイントキャプチャーはチームAが攻撃側
-  online.myTeam = me.team; online.roster = roster; online.active = true;
+  online.myTeam = me.team; online.hostId = L.hostId; online.roster = roster; online.active = true;
   $('#lobby').style.display = 'none';
   initAudio(); startGame();
 }
 
-/* --- 位置の同期（秒間20回） --- */
-// 各ブラウザは「自分が動かす機体」の状態だけを送る：自分の機体、ホストならさらにボット全員。
-// 受け取った側は約100ms遅らせて補間して表示する（proxy 機体）。
-const NET_HZ = 20, INTERP_MS = 100;
-const r2 = v => Math.round(v * 100) / 100;
-function netTick(now) {
-  if (!game || !online.ws || now - online.sendT < 1000 / NET_HZ) return;
-  online.sendT = now;
-  const list = [];
-  for (const u of online.units) {
-    if (u.proxy) continue;
-    const f = (u.onGround ? 1 : 0) | (u.thrust ? 2 : 0) | (u.sprinting ? 4 : 0) | (u.dashT > 0 ? 8 : 0) | (u.alive ? 16 : 0) | (u.buf.stealth > 0 ? 32 : 0);
-    list.push([u.uid, r2(u.pos.x), r2(u.pos.y), r2(u.pos.z), r2(u.yaw), r2(u.pitch), r2(u.vel.x), r2(u.vel.y), r2(u.vel.z), f, u.ci]);
-  }
-  netSend({ t: 'relay', to: 'all', d: { k: 's', t: now, u: list } });
-}
-function netRelay(from, d) {
-  if (!online.active || !game || !d) return;
-  if (d.k === 's') {
-    const now = performance.now(), dl = now - d.t, o = online.off[from];
-    online.off[from] = o === undefined || dl < o ? dl : o + (dl - o) * 0.02;   // 送信側の時計との差（最小値に寄せる）
-    for (const e of d.u) {
-      const u = online.units[e[0]]; if (!u || !u.proxy || u.owner !== from) continue;
-      u.snaps.push({ t: d.t, x: e[1], y: e[2], z: e[3], yaw: e[4], pitch: e[5], vx: e[6], vy: e[7], vz: e[8], f: e[9], ci: e[10] });
-      if (u.snaps.length > 30) u.snaps.shift();
-    }
-  }
-}
-// 受信した状態を、約100ms前の時刻に合わせて補間して機体に反映する（毎フレーム）
-function proxyUpdate(u, dt) {
-  const b = u.snaps; if (!b.length) return;
-  const off = online.off[u.owner]; if (off === undefined) return;
-  const tt = performance.now() - off - INTERP_MS;
-  while (b.length > 2 && b[1].t <= tt) b.shift();
-  const a = b[0], c = b[1] || b[0];
-  let k = c.t > a.t ? clamp((tt - a.t) / (c.t - a.t), 0, 1) : 1;
-  let x, y, z, yaw, pitch, last = c;
-  if (Math.hypot(c.x - a.x, c.z - a.z) > 12 || ((a.f ^ c.f) & 16)) k = 1;   // 出撃・復活など：補間せず移動
-  if (b.length === 1 || (tt > c.t && !b[2])) {   // 届くのが遅れているときは、速度で最大150msだけ先を予測する
-    const ex = Math.min(Math.max(tt - c.t, 0), 150) / 1000;
-    x = c.x + c.vx * ex; y = c.y + c.vy * ex; z = c.z + c.vz * ex; yaw = c.yaw; pitch = c.pitch;
-  } else {
-    x = a.x + (c.x - a.x) * k; y = a.y + (c.y - a.y) * k; z = a.z + (c.z - a.z) * k;
-    yaw = a.yaw + angDiff(a.yaw, c.yaw) * k; pitch = a.pitch + (c.pitch - a.pitch) * k;
-  }
-  const alive = !!(last.f & 16);
-  if (alive && !u.alive) {   // 復活
-    if (last.ci !== u.ci) { u.nextCi = last.ci; setClass(u, last.ci) }
-    u.alive = true; u.hp = u.maxhp; u.pos.set(x, y, z);
-    if (u.mech) { u.mech.g.visible = true; setOpacity(u.mech, 1) }
-  } else if (!alive && u.alive) {   // 撃破（段階4でホストの確定に置き換える）
-    u.alive = false; if (u.mech) { u.mech.g.visible = false; u.mech.marker.visible = false }
-    boom(new V3(u.pos.x, u.pos.y + 1.6, u.pos.z), 3.2, 0xff8a3a);
-  }
-  if (!u.alive) return;
-  u.pos.set(x, y, z); u.yaw = yaw; u.pitch = pitch; u.vel.set(last.vx, last.vy, last.vz);
-  const f = last.f; u.onGround = !!(f & 1); u.thrust = !!(f & 2); u.sprinting = !!(f & 4); u.dashT = (f & 8) ? .1 : 0; u.buf.stealth = (f & 32) ? 1 : 0;
-}
 // 試合を抜けたとき（toMenu から呼ばれる）：設定を戻し、まだ接続していればロビーへ
 function netGameExit() {
   if (online.saved) { settings.mode = online.saved.mode; settings.diff = online.saved.diff; online.saved = null; renderMenu() }
