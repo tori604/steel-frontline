@@ -1,0 +1,53 @@
+#game{position:fixed;inset:0}#game canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none;display:none;font-family:Rajdhani,"M PLUS 1p",sans-serif;text-shadow:0 1px 2px #000a}
+#mini{position:absolute;left:16px;top:16px;width:200px;height:144px;background:rgba(8,14,22,.6);border:1px solid #ffffff22;border-radius:6px}
+#obj{position:absolute;left:50%;top:14px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:var(--panel);padding:8px 16px;border-radius:8px}
+.sc{font:700 30px Rajdhani;min-width:54px;text-align:center}
+.pt{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:700 18px Rajdhani;border:3px solid #ddd;background:#0006;position:relative;overflow:hidden}
+.pt span{position:relative}.pt i{position:absolute;left:0;right:0;bottom:0;opacity:.55}
+.cap{display:grid;gap:4px;min-width:280px;text-align:center}.cap .t{font:700 26px Rajdhani}.cap .bar{height:8px;background:#ffffff22;border-radius:4px;overflow:hidden}.cap .bar b{display:block;height:100%;background:var(--b)}
+.cap .lab{font-size:13px}
+#feed{position:absolute;right:16px;top:16px;display:grid;gap:4px;justify-items:end;font-size:15px}
+#feed div{background:var(--panel);padding:3px 10px;border-radius:4px}
+.t0{color:#8ec5ff}.t1{color:#ff9a6a}
+#cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);line-height:0;--cc:#fff}
+#cross svg{display:block;overflow:visible}
+#cross::before{left:12px;top:0;width:2px;height:26px;clip-path:polygon(0 0,100% 0,100% 35%,0 35%,0 65%,100% 65%,100% 100%,0 100%)}
+#cross::after{top:12px;left:0;height:2px;width:26px;clip-path:polygon(0 0,35% 0,35% 100%,0 100%,0 0,65% 0,100% 0,100% 100%,65% 100%)}
+#hitm{position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%) rotate(45deg) scale(var(--s,1));opacity:0;border:3px solid #fff;filter:drop-shadow(0 0 2px #000);border-radius:2px;clip-path:polygon(0 0,30% 0,30% 30%,0 30%,0 70%,30% 70%,30% 100%,0 100%,0 0,100% 0,100% 30%,70% 30%,70% 0,100% 0,100% 100%,70% 100%,70% 70%,100% 70%,100% 100%)}
+.dn{position:absolute;transform:translate(-50%,-100%);font:700 22px Rajdhani,"M PLUS 1p",sans-serif;color:#fff;text-shadow:0 0 3px #000,0 1px 2px #000;white-space:nowrap}
+.dn.hd{color:#ffd45a;font-size:28px}.dn.kl{color:#ff5a4d;font-size:30px}
+#killc{position:absolute;left:50%;top:calc(50% + 60px);transform:translateX(-50%);font:700 24px Rajdhani,"M PLUS 1p";color:#ff6a5a;opacity:0;transition:opacity .2s;white-space:nowrap}
+#cross.on{--cc:#ff4d4d!important}
+#tinfo{position:absolute;left:50%;top:calc(50% - 70px);transform:translateX(-50%);text-align:center;font-size:15px}
+#tinfo .b{width:140px;height:5px;background:#0008;margin:3px auto 0}#tinfo .b b{display:block;height:100%;background:var(--r)}
+#msg{position:absolute;left:50%;top:26%;transform:translateX(-50%);font:700 30px Rajdhani,"M PLUS 1p";text-align:center;white-space:nowrap}
+#hpbox{position:absolute;left:24px;bottom:24px;width:min(340px,40vw)}
+#hpbox .cn{font-size:16px;font-weight:700}#hpbox .cn small{color:var(--b2);margin-left:8px;font-size:13px}
+#hpbox .bar{height:16px;background:#0009;border:1px solid #ffffff33;position:relative;margin-top:4px;transform:skewX(-14deg)}
+#hpbox .bar b{position:absolute;inset:0 auto 0 0;background:linear-gradient(#9fe3ff,#3f9dff)}#hpbox .bar s{position:absolute;inset:0 auto 0 0;background:#fff;opacity:.85}
+#hpbox .hpn{font:700 34px Rajdhani;line-height:1.1}
+#hpbox .bst{height:6px;background:#0009;margin-top:6px;transform:skewX(-14deg)}#hpbox .bst b{display:block;height:100%;background:#ffd45a}
+#ammo{position:absolute;right:28px;bottom:120px;font:700 44px Rajdhani;text-align:right;line-height:1}#ammo small{font-size:18px;color:var(--dim)}#ammo div{font-size:14px;color:var(--dim);font-weight:600}
+#skills{position:absolute;right:24px;bottom:24px;display:flex;gap:10px}
+.sk{width:84px;height:80px;background:var(--panel);border:1px solid #ffffff2a;border-radius:6px;position:relative;overflow:hidden;display:grid;place-items:center;text-align:center;font-size:12px;padding:16px 4px 4px}
+.sk .k{position:absolute;left:6px;top:3px;font:700 15px Rajdhani;color:var(--b2)}.sk .cd{position:absolute;left:0;right:0;bottom:0;background:#000a}
+.sk .n{position:relative}.sk .c{position:absolute;inset:0;display:grid;place-items:center;font:700 28px Rajdhani}
+.sk.ult{border-color:#ffd45a66}.sk.ult .c{inset:auto 6px auto auto;top:2px;font-size:15px;color:#ffd45a}.sk.ready{border-color:#ffd45a;box-shadow:0 0 14px #ffd45a88}
+#vig{position:absolute;inset:0;box-shadow:inset 0 0 140px 30px rgba(255,30,30,.0);transition:box-shadow .25s}
+#od{position:absolute;inset:0;box-shadow:inset 0 0 90px 10px rgba(255,200,60,.35);display:none}
+#scope{position:absolute;inset:0;display:none;background:radial-gradient(circle at 50% 50%,transparent 0 31vmin,#000 31.3vmin)}
+#scope::before{content:"";position:absolute;left:50%;top:50%;width:62vmin;height:1px;background:#0f0b;transform:translate(-50%,-50%)}
+#scope::after{content:"";position:absolute;left:50%;top:50%;height:62vmin;width:1px;background:#0f0b;transform:translate(-50%,-50%)}
+#board{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(8,13,20,.92);padding:18px 22px;border-radius:10px;display:none;width:min(640px,94vw)}
+#board table{width:100%;border-collapse:collapse;font-size:15px}#board td,#board th{padding:4px 8px;text-align:left}#board th{color:var(--dim);font-weight:600}
+#board tr.me{background:#2f7bff33}
+.ovl{position:fixed;inset:0;z-index:15;display:none;place-items:center;text-align:center;background:rgba(5,9,14,.55)}
+.ovl .box{background:rgba(9,15,23,.94);border:1px solid #2a3a50;border-radius:12px;padding:26px 30px;max-width:94vw}
+.ovl h3{margin:0 0 6px;font:700 40px Rajdhani,"M PLUS 1p"}
+.ovl .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+.ovl .row button{background:#16212f;border:1px solid #2a3a50;border-radius:6px;padding:8px 12px;min-height:44px}
+.ovl .row button.on{background:var(--b);border-color:var(--b)}
+.ovl .big{background:var(--r);border:0;border-radius:6px;padding:12px 28px;font:700 20px Rajdhani,"M PLUS 1p";margin:8px 6px 0}
+#dead{background:linear-gradient(transparent,rgba(5,9,14,.7));place-items:end center;padding-bottom:12vh;pointer-events:none}
+#dead .box{pointer-events:auto}

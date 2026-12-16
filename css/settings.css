@@ -1,0 +1,14 @@
+.cfgbtn{margin-left:10px;background:#16212f;border:1px solid #2a3a50;border-radius:6px;padding:14px 22px;font:700 18px "M PLUS 1p",sans-serif;vertical-align:bottom}
+#cfg{z-index:30;overflow:auto;padding:16px}#cfg .box{text-align:left;width:min(760px,96vw)}
+#cfg h3{font-size:30px}#cfg h4{margin:18px 0 6px;font-size:15px;color:var(--b2)}
+.cfgg{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:18px}
+.row2{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3.5em;align-items:center;gap:10px;margin:6px 0;font-size:14px}
+.row2 input[type=range]{width:100%;accent-color:#2f7bff;height:28px}.row2 output{font:700 16px Rajdhani,sans-serif;text-align:right}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{background:#16212f;border:1px solid #2a3a50;border-radius:6px;padding:6px 10px;min-height:38px;font-size:13px}
+.chips button[aria-pressed=true]{background:#2f7bff;border-color:#2f7bff}
+.sw{width:38px;height:38px;border-radius:50%;padding:0!important;border:2px solid #2a3a50!important}.sw[aria-pressed=true]{outline:2px solid #fff;outline-offset:2px}
+#cprev{height:240px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(#7fa6c6,#c9d6dc 55%,#a9a291 55%,#8f8878);position:relative;overflow:hidden}
+#cprev::after{content:"プレビュー";position:absolute;left:8px;top:6px;font-size:12px;color:#0009}
+#cross2{position:relative;z-index:1;line-height:0}#cross2 svg{display:block;overflow:visible}
+#cprev .tg{position:absolute;left:50%;top:50%;width:34px;height:60px;transform:translate(-50%,-30%);background:#3b3f47;border-radius:4px}
+@media(max-width:700px){.cfgg{grid-template-columns:minmax(0,1fr)}}

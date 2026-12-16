@@ -1,0 +1,7 @@
+:root{color-scheme:dark;--b:#2f7bff;--b2:#7fe8ff;--r:#ff5a1f;--ink:#eef2f7;--dim:#9aa7b6;--bg:#0b121b;--panel:rgba(10,16,24,.72)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.5 "M PLUS 1p",system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--b2);outline-offset:2px}
+.num{font-family:Rajdhani,sans-serif;font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
