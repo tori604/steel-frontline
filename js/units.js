@@ -1,9 +1,10 @@
 /* ---------- ユニット ---------- */
+function newAI(){return{t:0,scan:Math.random()*.2,target:null,goal:new V3(),detour:new V3(),detourT:0,stuckT:0,lastPos:new V3(),strafe:1,strafeT:0,react:0,err:new V3(),errT:0,skillT:1+Math.random(),jump:0}}
 function createUnit(team,ci,isPlayer,name){
  const u={team,isPlayer,name,pos:new V3(),vel:new V3(),yaw:0,pitch:0,hp:1,maxhp:1,alive:false,respawnT:0,ammo:0,reloadT:0,fireT:0,cd:{e:0,f:0},ult:0,
   buf:{od:0,stealth:0,hover:0,beam:0,frenzy:0},tshield:0,tshieldT:0,boost:100,boostCD:0,onGround:true,airT:0,dashT:0,dashDir:new V3(),dashSpd:0,charge:null,
   jumpHeld:false,kills:0,deaths:0,dmg:0,revealT:0,spotted:0,phase:0,recoil:0,hurtT:0,nextCi:ci};
- if(!isPlayer)u.ai={t:0,scan:Math.random()*.2,target:null,goal:new V3(),detour:new V3(),detourT:0,stuckT:0,lastPos:new V3(),strafe:1,strafeT:0,react:0,err:new V3(),errT:0,skillT:1+Math.random(),jump:0};
+ if(!isPlayer)u.ai=newAI();
  units.push(u);setClass(u,ci);spawn(u);return u;
 }
 function setClass(u,ci){u.ci=ci;u.c=CLASSES[ci];u.maxhp=u.c.hp;

@@ -24,6 +24,7 @@ function startGame(){applyGfx();
  if(!freeLook)lock();
 }
 function endGame(win){if(game.over)return;game.over=true;mouseDown=false;
+ if(online.active&&netAuth()){netEvt(gEvent());netEvt({k:'end',w:win})} // 最終スコアと勝敗を全員へ
  setTimeout(()=>{try{document.exitPointerLock()}catch(e){}
   $('#rest').textContent=win===myTeam?'勝利':'敗北';$('#rest').style.color=win===myTeam?'#7fe8ff':'#ff9a6a';
   $('#ress').textContent=win===myTeam?'見事な勝利です。優雅な戦いぶりでした。':'惜しい戦いでした。機体や作戦を変えて再挑戦しましょう。';
@@ -80,10 +81,15 @@ function updateCamera(dt){const u=player;
   const tf=u.zoomed?26:(rDown&&!u.c.wpn.zoom?CFG.fov*.83:u.sprinting?CFG.fov+7:CFG.fov);camera.fov+=(tf-camera.fov)*Math.min(1,dt*12);camera.updateProjectionMatrix()}
  else{deathCam+=dt*.3;const p=u.pos;camera.position.set(p.x+Math.sin(deathCam)*12,p.y+10,p.z+Math.cos(deathCam)*12);camera.lookAt(p.x,p.y+1,p.z);$('#deadt').textContent=`撃破されました　再出撃まで ${Math.ceil(u.respawnT)}`}}
 let last=performance.now();
-function loop(now){requestAnimationFrame(loop);const dt=Math.min(.033,(now-last)/1000);last=now;
- if(game&&game.running){if(!game.paused||online.active){game.time+=dt;updateUnits(dt);updateProjs(dt);updateBeams(dt);updateWorld(dt);if(!game.over)updateMode(dt)}updateCamera(dt);updateHud(dt);if(online.active)netTick(now)}
+function simStep(dt){if(!game.paused||online.active){game.time+=dt;updateUnits(dt);updateProjs(dt);updateBeams(dt);updateWorld(dt);if(!game.over)updateMode(dt)}}
+let lastRaf=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.033,(now-last)/1000);last=now;lastRaf=now;
+ if(game&&game.running){simStep(dt);updateCamera(dt);updateHud(dt);if(online.active)netTick(now)}
  else{const t=now/1000;camera.position.set(Math.sin(t*.08)*60,22,Math.cos(t*.08)*45);camera.lookAt(0,2,0);camera.fov=60;camera.updateProjectionMatrix()}
  if(composer&&GFX[settings.gfx].bloom)composer.render();else renderer.render(scene,camera)}
+// タブが裏に回ると requestAnimationFrame が止まる。オンライン中は Web Worker のタイマーで計算と送信だけ回し続ける（描画はしない）
+try{const bw=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),33)'])));
+ bw.onmessage=()=>{if(!online.active||!game||!game.running)return;const now=performance.now();if(now-lastRaf<250)return;const dt=Math.min(.05,(now-last)/1000);last=now;simStep(dt);netTick(now)}}catch(e){}
 buildNav();applyGfx();
 requestAnimationFrame(loop);
 window.__sf={boxes,blocked,groundAt,sim(n){for(let i=0;i<n;i++){game.time+=1/30;updateUnits(1/30);updateProjs(1/30);updateBeams(1/30);updateWorld(1/30);if(!game.over)updateMode(1/30)}},get game(){return game},get player(){return player},units,startGame,settings};

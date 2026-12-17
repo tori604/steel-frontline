@@ -1,7 +1,7 @@
 /* ---------- オンライン（ロビー） ---------- */
 // 段階2：部屋の作成・参加、チーム／機体選択、ホストの開始まで。
 // 試合中の同期（位置・戦闘など）は段階3以降。今は他プレイヤーの機体もこの端末のボットが動かす仮の状態。
-const online = { ws: null, id: 0, lobby: null, active: false, roster: null, saved: null, myTeam: 0, hostId: 0, units: [], off: {}, sendT: 0, outAll: [], outHost: [], dmgAcc: {}, shdAcc: {}, hpSent: {}, win: {}, seq: 0 };
+const online = { ws: null, id: 0, lobby: null, active: false, roster: null, saved: null, myTeam: 0, hostId: 0, units: [], off: {}, sendT: 0, outAll: [], outHost: [], dmgAcc: {}, shdAcc: {}, hpSent: {}, win: {}, seq: 0, ultAcc: {}, gT: 0 };
 
 function netMsg(text) {
   const el = $('#netmsg'); el.textContent = text; el.style.display = 'block';
@@ -54,6 +54,7 @@ function netHandle(m) {
     renderLobby();
   }
   else if (m.t === 'err') { $('#lb-err').textContent = m.msg; $('#lb-rerr').textContent = m.msg }
+  else if (m.t === 'left') netPlayerLeft(m.id, m.hostId);
   else if (m.t === 'start') startOnline(m);
   else if (m.t === 'relay') netRelay(m.from, m.d);
 }

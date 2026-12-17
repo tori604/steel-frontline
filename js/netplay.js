@@ -10,7 +10,7 @@ const netId = u => u.uid * 100000 + (++online.seq);                     // 弾�
 const netEvt = d => { online.outAll.push(d) };                            // 全員へのイベント（次の送信でまとめて送る）
 function netToHost(d) { if (netAuth()) hostHandle(online.id, d); else online.outHost.push(d) }
 function netInitMatch() {
-  online.units = []; online.off = {}; online.outAll = []; online.outHost = []; online.dmgAcc = {}; online.shdAcc = {}; online.hpSent = {}; online.win = {}; online.seq = 0; online.sendT = 0;
+  online.units = []; online.off = {}; online.outAll = []; online.outHost = []; online.dmgAcc = {}; online.shdAcc = {}; online.hpSent = {}; online.win = {}; online.seq = 0; online.sendT = 0; online.ultAcc = {}; online.gT = 0;
 }
 
 /* --- 送信（秒間20回）：位置 + イベントをまとめて1通 --- */
@@ -28,12 +28,63 @@ function netTick(now) {
   online.dmgAcc = {};
   for (const id in online.shdAcc) netToHost({ k: 'shd', i: +id, a: r1(online.shdAcc[id]) });
   online.shdAcc = {};
-  if (netAuth()) sendHp();
+  if (netAuth()) {
+    sendHp();
+    if (now - online.gT >= 100) { online.gT = now; netEvt(gEvent()) }   // 拠点・スコア・時間・撃破数などを秒間10回配る
+    for (const id in online.ultAcc) { const u = online.units[id]; if (u && u.owner !== online.id) netSend({ t: 'relay', to: u.owner, d: { k: 'ult', u: +id, a: r1(online.ultAcc[id]) } }) }
+    online.ultAcc = {};
+  }
   const d = { k: 's', t: now, u: list };
   if (online.outAll.length) { d.e = online.outAll; online.outAll = [] }
   netSend({ t: 'relay', to: 'all', d });
   if (online.outHost.length) { netSend({ t: 'relay', to: 'host', d: { k: 'h', e: online.outHost } }); online.outHost = [] }
 }
+// ホストが持つ試合の状態（拠点・スコア・時間・撃破数・全員の成績）
+function gEvent() {
+  const G = game, e = { k: 'g', sc: G.score.slice(), st: r2(G.scoreT), kl: G.kills.slice(), p: G.points.map(p => [p.owner, r1(p.prog), p.contested ? 1 : 0]), s: online.units.map(u => [u.kills, u.deaths, Math.round(u.dmg)]) };
+  if (G.cap) e.c = [G.cap.idx, r1(G.cap.prog), r1(G.cap.time)];
+  return e;
+}
+function applyG(e) {
+  const G = game; if (!G || netAuth()) return;
+  G.score = e.sc.slice(); G.scoreT = e.st; G.kills = e.kl.slice();
+  G.points.forEach((p, i) => {
+    const q = e.p[i]; if (!q) return;
+    const was = p.owner; p.owner = q[0]; p.prog = q[1]; p.contested = !!q[2];
+    if (!G.cap && was !== p.owner && p.owner >= 0) say('拠点' + p.label + 'を' + (p.owner === myTeam ? '確保し' : '奪取され') + 'ました', 1.8);
+  });
+  if (G.cap && e.c) {
+    const C = G.cap;
+    if (e.c[0] !== C.idx) {
+      if (G.points[C.idx]) G.points[C.idx].g.visible = false;
+      C.idx = e.c[0]; if (G.points[C.idx]) G.points[C.idx].g.visible = true;
+      say(C.atk === myTeam ? '拠点を確保しました。次の拠点へ！' : '拠点を奪われました。次の拠点で迎え撃ちましょう', 2.5);
+    }
+    C.prog = e.c[1]; C.time = e.c[2];
+  }
+  e.s.forEach((s, i) => { const u = online.units[i]; if (u) { u.kills = s[0]; u.deaths = s[1]; u.dmg = s[2] } });
+}
+
+/* --- 参加者が抜けたとき：その人の機体はボットになり、ホストが抜けたら次の人がホストを引き継ぐ --- */
+function netPlayerLeft(id, hostId) {
+  if (!online.active || !game) { online.hostId = hostId; return }
+  const was = online.hostId; online.hostId = hostId;
+  const me = hostId === online.id;
+  for (const u of online.units) {
+    if (u.owner !== id) continue;
+    u.owner = hostId;
+    if (me) {   // 引き継ぎ：最後に受け取った位置から、ボットとして動かし始める
+      u.proxy = false; u.snaps = null; u.ai = newAI(); u.needDeadSnap = false;
+      u.ai.lastPos.copy(u.pos);
+      if (!u.alive) u.respawnT = 3;
+    } else if (u.proxy) u.snaps = [];
+  }
+  if (me && was !== online.id) {
+    online.hpSent = {}; online.dmgAcc = {}; online.shdAcc = {};
+    say('ホストを引き継ぎました。ボットと試合の進行はこの端末が担当します', 4); netMsg('ホストを引き継ぎました');
+  } else if (was !== hostId) netMsg('ホストが交代しました');
+}
+
 function sendHp() {   // ホストだけ：HP・シールド・生死が変わった機体を配る
   const list = [];
   for (const u of units) {
@@ -71,6 +122,8 @@ function netRelay(from, d) {
       if (u.snaps.length > 30) u.snaps.shift();
     }
     if (d.e) for (const e of d.e) evtApply(from, e);
+  } else if (d.k === 'ult') {   // メンダーの回復領域で増えた必殺技ゲージ（ホストが計算して持ち主へ）
+    const u = online.units[d.u]; if (u && u.owner === online.id && from === online.hostId) u.ult = Math.min(100, u.ult + clamp(+d.a || 0, 0, 30));
   } else if (d.k === 'h' && netAuth()) for (const e of d.e) hostHandle(from, e);
 }
 
@@ -96,6 +149,8 @@ function evtApply(from, e) {
         knockback(t, c, P)
       }
       break }
+    case 'g': applyG(e); break;
+    case 'end': if (!netAuth()) endGame(e.w); break;
     case 'shield': if (u) addShield(u, e); break;
     case 'zone': if (u) addZone(u, e); break;
     case 'shx': for (const s of shields) if (s.id === e.i) s.hp = 0; break;

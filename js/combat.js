@@ -48,7 +48,7 @@ function fire(u){
 }
 function hitShield(s,dm){s.hp-=dm;s.flash=.1;if(online.active)netShieldHit(s,dm)}
 function heal(u,src,amt){if(!u.alive)return;if(online.active&&!netAuth())return; // HP はホストだけが変える
- const a=Math.min(amt,u.maxhp-u.hp);if(a<=0)return;u.hp+=a;if(src){src.ult=Math.min(100,src.ult+a*.08)}}
+ const a=Math.min(amt,u.maxhp-u.hp);if(a<=0)return;u.hp+=a;if(src){if(online.active&&src.proxy)online.ultAcc[src.uid]=(online.ultAcc[src.uid]||0)+a*.08;else src.ult=Math.min(100,src.ult+a*.08)}} // 持ち主が別の人なら、必殺技ゲージは持ち主へ送る
 function damage(t,amt,src,opt={}){
  if(!t.alive||game.over)return;
  if(online.active&&!netAuth()){netReportDamage(t,amt,src,opt);return} // 非ホスト：撃った側は報告だけ。HPはホストが確定する
