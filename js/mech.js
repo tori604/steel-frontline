@@ -91,9 +91,10 @@ function buildMech(cid,team){
 function setOpacity(m,o){for(const x of m.mats){x.transparent=o<1;x.opacity=o;x.depthWrite=o>=1;if(x.uniforms&&x.uniforms.uo)x.uniforms.uo.value=o}}
 
 /* ---------- GLB モデル（models/<機体ID>.glb があれば箱モデルの代わりに使う） ---------- */
-const GLB_MODELS=['phantom'];            // GLB を用意した機体。読み込み中・失敗時は箱モデルのまま
+const GLB_MODELS=['striker','bulwark','falcon','mender','phantom','howitzer'];            // GLB を用意した機体。読み込み中・失敗時は箱モデルのまま
 const MECH_H=3.3;                         // 箱モデルの背丈（m）に合わせる
-const GLB_YAW={phantom:Math.PI};          // モデルの正面を -Z に向けるための回転（glTF の正面は +Z のことが多い）
+// 機体ごとの調整：yaw=正面を -Z に向ける回転（glTF の正面は +Z のことが多い）／s=背丈の倍率／k=輪郭の太さの倍率
+const GLB_CFG={striker:{yaw:Math.PI},bulwark:{yaw:Math.PI,s:1.1},falcon:{yaw:Math.PI,k:.8},mender:{yaw:Math.PI},phantom:{yaw:Math.PI},howitzer:{yaw:Math.PI,s:1.35,k:.6}};   // howitzer は砲身を除いた体の高さで 3.3m（砲身は上へはみ出す）
 const OUTLINE_K=.003, OUTLINE_MIN=.02;   // 輪郭の太さ：距離に比例する分（見た目の角度）と、近くでの最小値（m）
 const glbCache={};
 function loadGlb(cid){
@@ -102,18 +103,18 @@ function loadGlb(cid){
   new THREE.GLTFLoader().load('models/'+cid+'.glb',gl=>{
    try{const root=gl.scene,box=new THREE.Box3().setFromObject(root),sz=box.getSize(new THREE.Vector3()),c=box.getCenter(new THREE.Vector3());
     root.position.set(-c.x,-box.min.y,-c.z);                // 足元を y=0、水平は中央に
-    const holder=new THREE.Group();holder.add(root);holder.scale.setScalar(MECH_H/sz.y);holder.rotation.y=GLB_YAW[cid]||0;
+    const holder=new THREE.Group();holder.add(root);const cf=GLB_CFG[cid]||{};holder.scale.setScalar(MECH_H*(cf.s||1)/sz.y);holder.rotation.y=cf.yaw||0;
     res(holder)}catch(e){res(null)}},undefined,()=>res(null))});
  return glbCache[cid]}
 // 輪郭：少し膨らませた裏面だけのメッシュ（inverted hull）。膨らみは画面上でほぼ一定の太さになるよう距離に比例させる
-function outlineMat(color){return new THREE.ShaderMaterial({side:THREE.BackSide,transparent:true,depthWrite:true,fog:false,
- uniforms:{col:{value:new THREE.Color(color).multiplyScalar(1.6)},uo:{value:1},k:{value:OUTLINE_K},mn:{value:OUTLINE_MIN}},
+function outlineMat(color,kk){return new THREE.ShaderMaterial({side:THREE.BackSide,transparent:true,depthWrite:true,fog:false,
+ uniforms:{col:{value:new THREE.Color(color).multiplyScalar(1.6)},uo:{value:1},k:{value:OUTLINE_K*kk},mn:{value:OUTLINE_MIN*kk}},
  vertexShader:'uniform float k,mn;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vec3 n=normalize(normalMatrix*normal);mv.xyz+=n*(mn+k*(-mv.z));gl_Position=projectionMatrix*mv;}',
  fragmentShader:'uniform vec3 col;uniform float uo;void main(){gl_FragColor=vec4(col,uo);}'})}
 function attachModel(mech,cid,team){
  loadGlb(cid).then(tpl=>{
   if(!tpl)return;
-  const m=tpl.clone(true),meshes=[],ms=[],om=outlineMat(TEAMCOL[rel(team)].trim);
+  const m=tpl.clone(true),meshes=[],ms=[],om=outlineMat(TEAMCOL[rel(team)].trim,(GLB_CFG[cid]||{}).k||1);
   m.traverse(o=>{if(o.isMesh)meshes.push(o)});
   for(const o of meshes){o.material=o.material.clone();o.castShadow=true;ms.push(o.material);const ol=new THREE.Mesh(o.geometry,om);ol.frustumCulled=false;o.add(ol)}
   if(!ms.length)return;
