@@ -67,8 +67,8 @@ function damageAuth(t,amt,src,opt={}){
 function kill(t,src){
  if(online.active){if(t.proxy)t.needDeadSnap=true;if(netAuth())netEvt({k:'kill',t:t.uid,s:src?src.uid:-1})}
  t.alive=false;t.hp=0;t.deaths++;t.respawnT=game.cap?(t.team===game.cap.atk?4:8):6;
- if(t.mech){t.mech.g.visible=false;t.mech.marker.visible=false}
- boom(new V3(t.pos.x,t.pos.y+1.6,t.pos.z),3.2,0xff8a3a);sfx('boom',.7,t.pos);
+ if(t.mech)t.mech.marker.visible=false;
+ if(!motionDie(t)){boom(new V3(t.pos.x,t.pos.y+1.6,t.pos.z),3.2,0xff8a3a);sfx('boom',.7,t.pos)} // 機体の見た目がある場合は、崩れ落ちてから爆発（mech.js）
  if(src&&src!==t){src.kills++;game.kills[src.team]++;src.ult=Math.min(100,src.ult+12);if(src.isPlayer)sfx('kill')}
  feed(src,t);
  if(t.isPlayer){showDead(src)}
