@@ -28,7 +28,7 @@ function chooseGoal(u){const G=game;let P;
 function findTarget(u){const o=eye(u);let best=null,bd=1e9;const rng=Math.min(u.c.wpn.range*1.1,110);
  for(const e of units){if(!e.alive||e.team===u.team)continue;const d=e.pos.distanceTo(u.pos);if(d>rng||d>=bd)continue;if(e.buf.stealth>0&&d>6)continue;
   if(!los(o,new V3(e.pos.x,e.pos.y+1.8,e.pos.z)))continue;best=e;bd=d}
- if(best&&u.team===0)best.spotted=1.2;return best}
+ if(best&&u.team===myTeam)best.spotted=1.2;return best}
 function botThink(u,dt){
  const ai=u.ai,D=game.diff;ai.t-=dt;ai.scan-=dt;ai.skillT-=dt;ai.errT-=dt;ai.jump-=dt;
  if(ai.scan<=0){ai.scan=.2+Math.random()*.15;const t=findTarget(u);if(t!==ai.target){if(t&&!ai.target)ai.react=D.react*(u.c.id==='falcon'?1.4:1);ai.target=t}}

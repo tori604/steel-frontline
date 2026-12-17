@@ -11,12 +11,12 @@ addEventListener('mouseup',e=>{if(e.button===0)mouseDown=false;if(e.button===2)r
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('mousemove',e=>{if(!game||!game.running||game.paused||game.over||!player.alive)return;if(!locked&&!freeLook)return;const s=CFG.sens*.00044*(player.zoomed?CFG.scope/100:(rDown?CFG.ads/100:1));player.yaw-=e.movementX*s;player.pitch=clamp(player.pitch-e.movementY*s,-1.45,1.45)});
 function lock(){try{const r=canvas.requestPointerLock();if(r&&r.catch)r.catch(()=>{freeLook=true;resume()})}catch(e){freeLook=true;resume()}}
-document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===canvas;if(!game||!game.running||game.over)return;if(locked)resume();else if(!freeLook){game.paused=true;$('#pause').style.display='grid';mouseDown=rDown=false}});
+document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===canvas;if(!game||!game.running||game.over)return;if(locked)resume();else if(!freeLook){game.paused=true;$('#pause h3').textContent=online.active?'一時停止（オンライン中は試合が続いています）':'一時停止中';$('#pause').style.display='grid';mouseDown=rDown=false}});
 document.addEventListener('pointerlockerror',()=>{freeLook=true;resume()});
 function resume(){if(!game)return;game.paused=false;$('#pause').style.display='none'}
 $('#resume').onclick=()=>{lock();if(freeLook)resume()};
 $('#quit').onclick=()=>toMenu();
-$('#again').onclick=()=>{startGame()};
+$('#again').onclick=()=>{if(online.active)toMenu();else startGame()};
 $('#tomenu').onclick=()=>toMenu();
 $('#go').onclick=()=>{try{localStorage.setItem('sf-set',JSON.stringify(settings))}catch(e){}initAudio();startGame()};
 

@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="css/menu.css">
 <link rel="stylesheet" href="css/hud.css">
 <link rel="stylesheet" href="css/settings.css">
+<link rel="stylesheet" href="css/lobby.css">
 </head><body>
 
 <div id="menu">
@@ -22,7 +23,7 @@
   <div class="seg" id="gfxs"></div>
   <h2>ボットの強さ</h2>
   <div class="seg" id="diffs"></div>
-  <button id="go">出撃する</button> <button id="opencfg" class="cfgbtn">設定</button>
+  <button id="go">出撃する</button> <button id="online" class="cfgbtn">オンライン</button> <button id="opencfg" class="cfgbtn">設定</button>
   <div class="keys">
    <kbd>WASD</kbd><span>移動</span><kbd>マウス</kbd><span>照準・左クリックで射撃（右クリックでズーム）</span>
    <kbd>Shift</kbd><span>ブースト走行</span><kbd>Space</kbd><span>ジャンプ（空中で長押しでスラスター上昇）</span>
@@ -43,6 +44,29 @@
  <div id="ammo"></div><div id="skills"></div>
  <div id="vig"></div><div id="od"></div><div id="scope"></div><div id="board"></div>
 </div>
+<div class="ovl" id="lobby"><div class="box">
+ <div id="lb-conn">
+  <h3>オンライン対戦</h3>
+  <p class="note">部屋を作るか、6文字の部屋コードで参加します。1部屋最大12人（6対6）。足りない枠はボットが入ります。</p>
+  <div class="fld"><label for="lb-name">名前</label><input id="lb-name" maxlength="12" autocomplete="off"></div>
+  <div class="fld"><button id="lb-create" class="pri">部屋を作る</button></div>
+  <div class="fld"><input id="lb-code" maxlength="6" placeholder="部屋コード" autocomplete="off" style="text-transform:uppercase;width:150px"><button id="lb-join">参加する</button></div>
+  <div class="err" id="lb-err"></div>
+  <div class="fld"><button id="lb-back">メニューに戻る</button></div>
+ </div>
+ <div id="lb-room" style="display:none">
+  <h3>ロビー</h3>
+  <div class="fld"><span class="note">部屋コード</span><span class="code" id="lb-rcode"></span><button id="lb-copy">コピー</button></div>
+  <div class="teams"><div class="team a"><h5>チームA <span id="lb-na"></span></h5><div id="lb-ta"></div><button id="lb-ja">こちらに移動</button></div>
+  <div class="team b"><h5>チームB <span id="lb-nb"></span></h5><div id="lb-tb"></div><button id="lb-jb">こちらに移動</button></div></div>
+  <h4>機体</h4><div class="clsgrid" id="lb-cls"></div>
+  <h4>ルール<span class="note">（ホストのみ変更可）</span></h4>
+  <div class="fld" id="lb-mode"></div><div class="fld" id="lb-diff"></div>
+  <div class="err" id="lb-rerr"></div>
+  <div class="fld"><button id="lb-start" class="pri">開始する</button><button id="lb-leave">退出</button></div>
+ </div>
+</div></div>
+<div id="netmsg"></div>
 <div class="ovl" id="cfg"><div class="box"><h3>設定</h3>
  <div class="cfgg"><div id="cfgform"></div><div><div id="cprev"><div class="tg"></div><div id="cross2"></div></div>
  <p style="font-size:12px;color:var(--dim)">設定はこのブラウザに保存され、次回も引き継がれます。</p></div></div>
@@ -60,6 +84,7 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
+<script src="js/config.js"></script>
 <script src="js/data.js"></script>
 <script src="js/menu.js"></script>
 <script src="js/scene.js"></script>
@@ -76,5 +101,7 @@
 <script src="js/ai.js"></script>
 <script src="js/input.js"></script>
 <script src="js/hud.js"></script>
+<script src="js/net.js"></script>
+<script src="js/netplay.js"></script>
 <script src="js/game.js"></script>
 </body></html>
