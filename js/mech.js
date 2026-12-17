@@ -84,7 +84,43 @@ function buildMech(cid,team){
   gun=grp(1.02,.72,-.25,torso);B(.6,.6,2.2,body,0,0,-.3,gun);B(.62,.62,.3,sec,0,0,-1.2,gun);B(.55,.55,.05,dark,0,0,-1.42,gun);B(.62,.62,.08,trim,0,0,-.95,gun);
  }
  const marker=new THREE.Sprite(new THREE.SpriteMaterial({map:MK[rel(team)],depthTest:false,transparent:true}));marker.scale.set(.9,.9,1);marker.renderOrder=9;scene.add(marker);
- return{g,mats,legL,legR,torso,gun,marker};
+ const mech={g,mats,legL,legR,torso,gun,marker};
+ if(GLB_MODELS.includes(cid))attachModel(mech,cid,team);
+ return mech;
 }
-function setOpacity(m,o){for(const x of m.mats){x.transparent=o<1;x.opacity=o;x.depthWrite=o>=1}}
+function setOpacity(m,o){for(const x of m.mats){x.transparent=o<1;x.opacity=o;x.depthWrite=o>=1;if(x.uniforms&&x.uniforms.uo)x.uniforms.uo.value=o}}
+
+/* ---------- GLB モデル（models/<機体ID>.glb があれば箱モデルの代わりに使う） ---------- */
+const GLB_MODELS=['phantom'];            // GLB を用意した機体。読み込み中・失敗時は箱モデルのまま
+const MECH_H=3.3;                         // 箱モデルの背丈（m）に合わせる
+const GLB_YAW={phantom:Math.PI};          // モデルの正面を -Z に向けるための回転（glTF の正面は +Z のことが多い）
+const OUTLINE_K=.003, OUTLINE_MIN=.02;   // 輪郭の太さ：距離に比例する分（見た目の角度）と、近くでの最小値（m）
+const glbCache={};
+function loadGlb(cid){
+ if(!glbCache[cid])glbCache[cid]=new Promise(res=>{
+  if(!THREE.GLTFLoader){res(null);return}
+  new THREE.GLTFLoader().load('models/'+cid+'.glb',gl=>{
+   try{const root=gl.scene,box=new THREE.Box3().setFromObject(root),sz=box.getSize(new THREE.Vector3()),c=box.getCenter(new THREE.Vector3());
+    root.position.set(-c.x,-box.min.y,-c.z);                // 足元を y=0、水平は中央に
+    const holder=new THREE.Group();holder.add(root);holder.scale.setScalar(MECH_H/sz.y);holder.rotation.y=GLB_YAW[cid]||0;
+    res(holder)}catch(e){res(null)}},undefined,()=>res(null))});
+ return glbCache[cid]}
+// 輪郭：少し膨らませた裏面だけのメッシュ（inverted hull）。膨らみは画面上でほぼ一定の太さになるよう距離に比例させる
+function outlineMat(color){return new THREE.ShaderMaterial({side:THREE.BackSide,transparent:true,depthWrite:true,fog:false,
+ uniforms:{col:{value:new THREE.Color(color).multiplyScalar(1.6)},uo:{value:1},k:{value:OUTLINE_K},mn:{value:OUTLINE_MIN}},
+ vertexShader:'uniform float k,mn;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vec3 n=normalize(normalMatrix*normal);mv.xyz+=n*(mn+k*(-mv.z));gl_Position=projectionMatrix*mv;}',
+ fragmentShader:'uniform vec3 col;uniform float uo;void main(){gl_FragColor=vec4(col,uo);}'})}
+function attachModel(mech,cid,team){
+ loadGlb(cid).then(tpl=>{
+  if(!tpl)return;
+  const m=tpl.clone(true),meshes=[],ms=[],om=outlineMat(TEAMCOL[rel(team)].trim);
+  m.traverse(o=>{if(o.isMesh)meshes.push(o)});
+  for(const o of meshes){o.material=o.material.clone();o.castShadow=true;ms.push(o.material);const ol=new THREE.Mesh(o.geometry,om);ol.frustumCulled=false;o.add(ol)}
+  if(!ms.length)return;
+  for(const c of[...mech.g.children]){mech.g.remove(c);c.traverse(o=>{if(o.geometry)o.geometry.dispose()})}   // 箱モデルを外す（脚・胴などの参照は動かしても無害）
+  mech.g.add(m);
+  mech.mats.splice(0,mech.mats.length,ms[0],ms[1]||ms[0],...ms.slice(2),om);
+  setOpacity(mech,mech.op===undefined?1:mech.op);mech.glb=true})}
+GLB_MODELS.forEach(loadGlb);
+
 
