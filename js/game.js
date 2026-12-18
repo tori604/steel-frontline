@@ -36,7 +36,7 @@ function toMenu(){if(game){game.running=false}try{document.exitPointerLock()}cat
 
 function updateUnits(dt){
  for(const u of units){
-  if(!u.alive){if(u.proxy){proxyUpdate(u,dt);continue}if(!game.over){u.respawnT-=dt;if(u.respawnT<=0){spawn(u);if(u.isPlayer){$('#dead').style.display='none';buildSkillHud()}}}continue}
+  if(!u.alive){if(u.mech&&u.mech.dieT>0)animateMech(u,dt);if(u.proxy){proxyUpdate(u,dt);continue}if(!game.over){u.respawnT-=dt;if(u.respawnT<=0){spawn(u);if(u.isPlayer){$('#dead').style.display='none';buildSkillHud()}}}continue}
   for(const k in u.buf)if(u.buf[k]>0)u.buf[k]-=dt;
   u.cd.e=Math.max(0,u.cd.e-dt);u.cd.f=Math.max(0,u.cd.f-dt);u.fireT-=dt;u.recoil=Math.max(0,u.recoil-dt*8);
   u.ult=Math.min(100,u.ult+dt*.6);u.revealT-=dt;u.spotted-=dt;
@@ -47,7 +47,7 @@ function updateUnits(dt){
   if(u.charge){u.charge.t-=dt;for(const e of units){if(!e.alive||e.team===u.team||u.charge.hit.has(e))continue;if(Math.hypot(e.pos.x-u.pos.x,e.pos.z-u.pos.z)<2.6&&Math.abs(e.pos.y-u.pos.y)<3){u.charge.hit.add(e);damage(e,40,u,{kind:'c'});e.vel.x+=u.dashDir.x*18;e.vel.z+=u.dashDir.z*18;e.vel.y+=6}}if(u.charge.t<=0)u.charge=null}
   if(!u.proxy)physics(u,dt);
   if(u.mech){const m=u.mech;m.g.position.copy(u.pos);m.g.rotation.y=u.yaw;const sp=Math.hypot(u.vel.x,u.vel.z);u.phase+=sp*dt*.9;const sw=u.onGround?Math.sin(u.phase)*.55*Math.min(1,sp/9):.25;
-   m.legL.rotation.x=sw;m.legR.rotation.x=-sw;m.torso.rotation.x=0;m.gun.rotation.x=u.pitch*.6;
+   m.legL.rotation.x=sw;m.legR.rotation.x=-sw;m.torso.rotation.x=0;m.gun.rotation.x=u.pitch*.6;animateMech(u,dt);
    if(u.flashT>0){u.flashT-=dt;const f=Math.max(0,u.flashT/.12);m.mats[0].emissive.setRGB(f,f*.6,f*.4);m.mats[1].emissive.setRGB(f,f*.6,f*.4);m.flashing=true}else if(m.flashing){m.mats[0].emissive.setRGB(0,0,0);m.mats[1].emissive.setRGB(0,0,0);m.flashing=false}
    const op=u.buf.stealth>0?(u.team===myTeam?.35:.06):1;if(m.op!==op){setOpacity(m,op);m.op=op}
    if((u.thrust||u.sprinting||u.dashT>0)&&settings.gfx<2){u.flameT=(u.flameT||0)-dt;if(u.flameT<=0){u.flameT=.035;const b=hfwd(u).multiplyScalar(-.9),r=hright(u);for(const sd of[-.45,.45])puff(new V3(u.pos.x+b.x+r.x*sd,u.pos.y+(u.thrust?2.0:2.3),u.pos.z+b.z+r.z*sd),{color:new THREE.Color(TEAMCOL[rel(u.team)].glow).multiplyScalar(2),size:.55,life:.18,grow:-.4,vel:new V3(b.x*3,u.thrust?-6:-1,b.z*3)})}}

@@ -135,8 +135,9 @@ function evtApply(from, e) {
       if (!u) return; const mz = new V3(e.m[0], e.m[1], e.m[2]), w = u.c.wpn, T = TEAMCOL[rel(u.team)];
       for (const p of e.e) beam(mz, new V3(p[0], p[1], p[2]), T.shot, w.zoom ? .12 : .04, w.zoom ? .22 : .05);
       puff(mz, { color: new THREE.Color(w.zoom ? T.glow : 0xffd28a).multiplyScalar(2.2), size: w.proj ? 1.3 : .9, life: .05 });
-      sfx(w.snd, .7, mz); break }
-    case 'proj': if (u) spawnProj(u, new V3(e.p[0], e.p[1], e.p[2]), new V3(e.v[0], e.v[1], e.v[2]), e.d, e.r, e.g, e.c, e.s, true, e.i); break;
+      sfx(w.snd, .7, mz); u.recoil = 1; break }   // 反動の動き（mech.js）
+    case 'proj': if (u && u.c.wpn.proj && e.d === u.c.wpn.dmg) u.recoil = 1;   // 主武器の弾なら反動
+      if (u) spawnProj(u, new V3(e.p[0], e.p[1], e.p[2]), new V3(e.v[0], e.v[1], e.v[2]), e.d, e.r, e.g, e.c, e.s, true, e.i); break;
     case 'ex': {
       const P = new V3(e.p[0], e.p[1], e.p[2]), i = projs.findIndex(p => p.vis && p.id === e.i);
       if (i >= 0) { scene.remove(projs[i].m); projs[i].m.material.dispose(); projs.splice(i, 1) }
@@ -234,7 +235,7 @@ function proxyUpdate(u, dt) {
   if (alive && !u.alive) {   // 復活（持ち主が出撃し直した）
     if (c.ci !== u.ci) { u.nextCi = c.ci; setClass(u, c.ci) }
     u.alive = true; u.hp = u.maxhp; u.tshield = 0; u.pos.set(x, y, z);
-    if (u.mech) { u.mech.g.visible = true; setOpacity(u.mech, 1) }
+    if (u.mech) { u.mech.g.visible = true; setOpacity(u.mech, 1); motionReset(u.mech) }
   }
   if (!u.alive) return;
   u.pos.set(x, y, z); u.yaw = yaw; u.pitch = pitch; u.vel.set(c.vx, c.vy, c.vz);
