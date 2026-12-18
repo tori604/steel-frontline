@@ -6,7 +6,7 @@ function makePoint(x,z,label){const g=new THREE.Group();g.position.set(x,0,z);
  const ringM=new THREE.MeshBasicMaterial({color:NEU,side:THREE.DoubleSide});const ring=new THREE.Mesh(new THREE.RingGeometry(PR-.4,PR,64),ringM);ring.rotation.x=-PI/2;ring.position.y=.06;g.add(ring);
  const diskM=new THREE.MeshBasicMaterial({color:NEU,transparent:true,opacity:.15,depthWrite:false});const disk=new THREE.Mesh(new THREE.CircleGeometry(PR-.4,48),diskM);disk.rotation.x=-PI/2;disk.position.y=.05;g.add(disk);
  const colM=new THREE.MeshBasicMaterial({color:NEU,transparent:true,opacity:.12,depthWrite:false,side:THREE.DoubleSide});const col=new THREE.Mesh(new THREE.CylinderGeometry(PR,PR,7,48,1,true),colM);col.position.y=3.5;g.add(col);
- const lab=labelSprite(label);lab.position.y=9;g.add(lab);scene.add(g);
+ const lab=labelSprite(label);lab.position.y=9;lab.visible=false;g.add(lab);scene.add(g);
  return{x,z,label,g,ringM,diskM,colM,owner:-1,prog:0,contested:false}}
 function countOn(p){const c=[0,0];for(const u of units)if(u.alive&&Math.hypot(u.pos.x-p.x,u.pos.z-p.z)<PR&&u.pos.y<4)c[u.team]++;return c}
 function capRate(n){return 10+4*Math.min(n,3)}
