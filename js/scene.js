@@ -1,5 +1,5 @@
 /* ---------- three.js ---------- */
-const renderer=new THREE.WebGLRenderer({antialias:true});
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.info.autoReset=false;   // FPS表示用に、1フレーム内の全パスの描画コールを数える
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -14,15 +14,18 @@ const hemi=new THREE.HemisphereLight(0xdfeeff,0x5a5040,.3);scene.add(hemi);
 let roomEnv=null,hdrEnv=null;
 try{if(THREE.RoomEnvironment){const pm=new THREE.PMREMGenerator(renderer);roomEnv=pm.fromScene(new THREE.RoomEnvironment(),.04).texture;scene.environment=roomEnv}}catch(e){}
 // 空と環境光：Poly Haven の HDRI（CC0）。画質「軽量」では使わない（今までの空と環境光のまま）
-function applyEnv(){const hq=settings.gfx<=1&&hdrEnv;scene.environment=hq?hdrEnv:roomEnv;scene.background=hq?hdrEnv:gradBg}
-try{if(THREE.RGBELoader)new THREE.RGBELoader().load('assets/polyhaven/sky_kloofendal_48d_puresky_1k.hdr',t=>{const pm=new THREE.PMREMGenerator(renderer);hdrEnv=pm.fromEquirectangular(t).texture;t.dispose();pm.dispose();applyEnv()})}catch(e){}
+function applyEnv(){const hq=settings.gfx<=1&&hdrEnv;scene.environment=hq?hdrEnv:roomEnv;scene.background=hq?hdrEnv:gradBg;hemi.intensity=hq?.85:.3;hemi.groundColor.setHex(hq?0x8c8678:0x5a5040)}   // 日陰側の壁が暗くなりすぎないよう、空の光を足す
+try{if(THREE.RGBELoader)new THREE.RGBELoader().setDataType(THREE.FloatType).load('assets/polyhaven/sky_kloofendal_48d_puresky_1k.hdr',t=>{
+  {const d=t.image.data,k=.4,st=t.format===THREE.RGBAFormat?4:3;for(let i=0;i<d.length;i+=st){const l=d[i]*.2126+d[i+1]*.7152+d[i+2]*.0722;d[i]=(l+(d[i]-l)*k)*1.7;d[i+1]=(l+(d[i+1]-l)*k)*1.7;d[i+2]=(l+(d[i+2]-l)*k)*1.7}t.needsUpdate=true}   // 空の青を少し薄く（彩度を下げる）
+  const pm=new THREE.PMREMGenerator(renderer);hdrEnv=pm.fromEquirectangular(t).texture;t.dispose();pm.dispose();applyEnv()})}catch(e){}
 const ANISO=renderer.capabilities.getMaxAnisotropy();
 let composer=null,bloomPass=null,fxaa=null,ssaoPass=null;
 try{if(THREE.EffectComposer&&THREE.UnrealBloomPass){composer=new THREE.EffectComposer(renderer);composer.addPass(new THREE.RenderPass(scene,camera));
  bloomPass=new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.55,.4,.93);composer.addPass(bloomPass);
  if(THREE.FXAAShader){fxaa=new THREE.ShaderPass(THREE.FXAAShader);composer.addPass(fxaa)}
  // 画質「高」だけ：SSAO（物の隙間や角の影）。爆発などの発光エフェクトは法線の描画から外す
- if(THREE.SSAOPass){ssaoPass=new THREE.SSAOPass(scene,camera,innerWidth,innerHeight);ssaoPass.kernelRadius=2.2;ssaoPass.minDistance=.0006;ssaoPass.maxDistance=.012;ssaoPass.enabled=false;composer.insertPass(ssaoPass,1);
+ if(THREE.SSAOPass){ssaoPass=new THREE.SSAOPass(scene,camera,innerWidth,innerHeight);ssaoPass.kernelRadius=2.2;ssaoPass.minDistance=.0006;ssaoPass.maxDistance=.012;ssaoPass.kernelSize=16;ssaoPass.enabled=false;composer.insertPass(ssaoPass,1);
+  {const ss=ssaoPass.setSize.bind(ssaoPass);ssaoPass.setSize=(w,h)=>ss(Math.max(1,w*.7|0),Math.max(1,h*.7|0));ssaoPass.setSize(innerWidth,innerHeight)}   // SSAO は縦横7割の解像度（面積では約半分）で計算する。半分（縦横1/2）だと縁がギザギザに見えたため   // SSAO は半分の解像度で計算する
   const sr=ssaoPass.render.bind(ssaoPass);ssaoPass.render=function(...a){const hid=[];if(typeof fx!=='undefined')for(const f of fx)if(f.m&&f.m.visible){f.m.visible=false;hid.push(f.m)}sr(...a);for(const m of hid)m.visible=true}}}}catch(e){composer=null}
 function sizeFx(){if(!composer)return;const pr=renderer.getPixelRatio();composer.setSize(innerWidth,innerHeight);if(fxaa)fxaa.material.uniforms.resolution.value.set(1/(innerWidth*pr),1/(innerHeight*pr))}
 function applyGfx(){const q=GFX[settings.gfx];if(ssaoPass)ssaoPass.enabled=settings.gfx===0;applyEnv();if(typeof mapApplyGfx==='function')mapApplyGfx();renderer.setPixelRatio(Math.min(devicePixelRatio||1,q.pr));renderer.setSize(innerWidth,innerHeight);

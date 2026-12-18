@@ -83,10 +83,13 @@ function updateCamera(dt){const u=player;
 let last=performance.now();
 function simStep(dt){if(!game.paused||online.active){game.time+=dt;updateUnits(dt);updateProjs(dt);updateBeams(dt);updateWorld(dt);if(!game.over)updateMode(dt)}}
 let lastRaf=performance.now();
+let fpsN=0,fpsT=0;
+function fpsUpdate(now){const el=$('#fpsbox');if(!settings.fps){el.style.display='none';return}
+ el.style.display='block';fpsN++;if(now-fpsT>=500){const i=renderer.info.render;el.textContent=Math.round(fpsN*1000/(now-fpsT))+' FPS\n'+i.calls+' calls  '+(i.triangles/1000|0)+'k tris';fpsN=0;fpsT=now}}
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.033,(now-last)/1000);last=now;lastRaf=now;
  if(game&&game.running){simStep(dt);updateCamera(dt);updateHud(dt);if(typeof mapTick==='function')mapTick(now);if(online.active)netTick(now)}
  else{const t=now/1000;camera.position.set(Math.sin(t*.08)*60,22,Math.cos(t*.08)*45);camera.lookAt(0,2,0);camera.fov=60;camera.updateProjectionMatrix()}
- if(composer&&GFX[settings.gfx].bloom)composer.render();else renderer.render(scene,camera)}
+ renderer.info.reset();if(composer&&GFX[settings.gfx].bloom)composer.render();else renderer.render(scene,camera);fpsUpdate(now)}
 // タブが裏に回ると requestAnimationFrame が止まる。オンライン中は Web Worker のタイマーで計算と送信だけ回し続ける（描画はしない）
 try{const bw=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),33)'])));
  bw.onmessage=()=>{if(!online.active||!game||!game.running)return;const now=performance.now();if(now-lastRaf<250)return;const dt=Math.min(.05,(now-last)/1000);last=now;simStep(dt);netTick(now)}}catch(e){}

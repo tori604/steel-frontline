@@ -1,6 +1,21 @@
 /* ---------- マップの見た目の追加（当たり判定 boxes と経路探索は変えない。すべて見た目だけ） ---------- */
 // 画質「軽量」：道路の面だけ（今の地面と同程度）。「標準」「高」：ここで作る細部（外壁の出っ張り・発光ライン・屋上・看板・街路樹・縁石・路面標示）を表示。
 const MAPFX={base:new THREE.Group(),detail:new THREE.Group(),ads:[]};scene.add(MAPFX.base);scene.add(MAPFX.detail);
+/* 動かない物は、素材ごと・エリアごとにひとつのメッシュへ合体して描画コールを減らす（BufferGeometryUtils.mergeBufferGeometries）。
+   エリア（60m四方）で分けるのは、見えない場所の物を描かずにすむ（視錐台カリングが効く）ようにするため */
+const MG=new Map();
+function mgAdd(g,material,cat,cast,line){g.computeBoundingBox();const c=g.boundingBox.getCenter(new THREE.Vector3()),k=[cat,material.uuid,!!g.index,Math.floor(c.x/60),Math.floor(c.z/60),cast?1:0,line?1:0].join('|');let b=MG.get(k);if(!b)MG.set(k,b={cat,material,cast,line,list:[]});b.list.push(g)}
+function mgInst(geo,mat,cat,cast,M){const g=geo.clone();g.applyMatrix4(M);mgAdd(g,mat,cat,cast,false)}
+function mgFlush(){for(const b of MG.values()){const g=THREE.BufferGeometryUtils.mergeBufferGeometries(b.list,false);if(!g)continue;const o=b.line?new THREE.LineSegments(g,b.material):new THREE.Mesh(g,b.material);if(!b.line){o.castShadow=b.cast;o.receiveShadow=true}(b.cat==='base'?scene:MAPFX.detail).add(o);b.list.forEach(x=>x.dispose())}MG.clear()}
+// map.js が作った建物・階段・遠景の箱と縁取り線を、ここで回収して合体する
+function mgCollectStatic(){scene.updateMatrixWorld(true);const all=scene.children.filter(o=>o.userData.stat);
+ for(const o of all){scene.remove(o);const g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);
+  if(o.isLineSegments){mgAdd(g,o.material,'base',false,true);continue}
+  if(Array.isArray(o.material)){ // 高層ビル：側面（外壁）と屋根で素材が違う
+   const idx=g.index.array,part=(r)=>{const p=g.clone();p.setIndex(Array.from(r.flatMap(([a,n])=>Array.from(idx.subarray(a,a+n)))));p.clearGroups();return p};
+   mgAdd(part([[0,12],[24,12]]),o.material[0],'base',true,false);mgAdd(part([[12,12]]),o.material[1],'base',true,false);continue}
+  mgAdd(g,o.material,'base',o.castShadow,false)}}
+mgCollectStatic();
 const mrng=(()=>{let s=12345;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}})();   // 全員が同じ配置になる固定の乱数
 const mr=(a,b)=>a+mrng()*(b-a);
 // 道路の配置（中心線）：東西の大通り1本と、拠点A・B・Cを通る南北の通り3本
@@ -41,7 +56,7 @@ const inBox=(x,z,m)=>boxes.some(b=>x>b.minx-m&&x<b.maxx+m&&z>b.minz-m&&z<b.maxz+
  // 横断歩道：交差点の手前に縞模様
  for(const s of STS)for(const sx of[-1,1]){const x=s+sx*(SHW+FIL+1.8);for(let k=-AVE.hh+.9;k<=AVE.hh-.9;k+=1.1)S(li,x,.025,AVE.z+k,2.6,.012,.55)}
  for(const s of STS)for(const sz of[-1,1]){const z=AVE.z+sz*(AVE.hh+FIL+1.8);for(let k=-SHW+.9;k<=SHW-.9;k+=1.1)S(li,s+k,.025,z,.55,.012,2.6)}
- const mk=(arr,m)=>{const im=new THREE.InstancedMesh(unit,m,arr.length),M=new THREE.Matrix4(),q=new THREE.Quaternion();arr.forEach((a,i)=>{q.setFromAxisAngle(new THREE.Vector3(0,1,0),a[6]);M.compose(new THREE.Vector3(a[0],a[1],a[2]),q,new THREE.Vector3(a[3],a[4],a[5]));im.setMatrixAt(i,M)});im.receiveShadow=true;MAPFX.detail.add(im)};
+ const mk=(arr,m)=>{const M=new THREE.Matrix4(),q=new THREE.Quaternion();arr.forEach(a=>{q.setFromAxisAngle(new THREE.Vector3(0,1,0),a[6]);M.compose(new THREE.Vector3(a[0],a[1],a[2]),q,new THREE.Vector3(a[3],a[4],a[5]));mgInst(unit,m,'detail',false,M)})};
  mk(cu,curbM);mk(li,lineM)}
 
 /* --- 高層ビルの外壁の出っ張り・発光ライン・屋上の設備・看板 --- */
@@ -65,7 +80,7 @@ const inBox=(x,z,m)=>boxes.some(b=>x>b.minx-m&&x<b.maxx+m&&z>b.minz-m&&z<b.maxz+
   const na=2+Math.floor(mrng()*4);for(let k=0;k<na;k++){const x=mr(b.minx+2,b.maxx-2),z=mr(b.minz+2,b.maxz-2),ry=mrng()<.5?0:Math.PI/2;push(A.dark,x,h+.55,z,2.2,1.1,1.5,ry);push(A.steel,x,h+1.15,z,2,.12,1.3,ry)}
   if(mrng()<.6){const x=mr(b.minx+2.5,b.maxx-2.5),z=mr(b.minz+2.5,b.maxz-2.5);push(A.cyl,x,h+2.3,z,1.2,2.2,1.2);push(A.cone,x,h+3.8,z,1.3,.9,1.3);for(const dx of[-.8,.8])for(const dz of[-.8,.8])push(A.dark,x+dx,h+.6,z+dz,.12,1.2,.12)}
   const nn=1+Math.floor(mrng()*2);for(let k=0;k<nn;k++){const x=mr(b.minx+1.5,b.maxx-1.5),z=mr(b.minz+1.5,b.maxz-1.5),ah=mr(5,10);push(A.ant,x,h+ah/2,z,.07,ah,.07);push(A.steel,x,h+ah*.75,z,1.4,.06,.06);push(A.bea,x,h+ah+.15,z,.28,.28,.28)}}
- const mk=(arr,geo,mat,shadow)=>{if(!arr.length)return;const im=new THREE.InstancedMesh(geo,mat,arr.length),M=new THREE.Matrix4(),q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0);arr.forEach((a,i)=>{q.setFromAxisAngle(Y,a[6]);M.compose(new THREE.Vector3(a[0],a[1],a[2]),q,new THREE.Vector3(a[3],a[4],a[5]));im.setMatrixAt(i,M)});im.castShadow=!!shadow;im.receiveShadow=true;MAPFX.detail.add(im);return im};
+ const mk=(arr,geo,mat,shadow)=>{const M=new THREE.Matrix4(),q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0);arr.forEach(a=>{q.setFromAxisAngle(Y,a[6]);M.compose(new THREE.Vector3(a[0],a[1],a[2]),q,new THREE.Vector3(a[3],a[4],a[5]));mgInst(geo,mat,'detail',!!shadow,M)})};
  mk(A.steel,unit,steel,false);mk(A.dark,unit,dark,false);mk(A.cyl,cyl,steel,true);mk(A.cone,cone,dark,false);mk(A.ant,cyl,dark,false);
  mk(A.bea,unit,new THREE.MeshBasicMaterial({color:new THREE.Color(0xff3030).multiplyScalar(2.2),toneMapped:false}),false);A.glow.forEach((a,i)=>mk(a,unit,glowM[i],false));
  MAPFX.tall=tall;
@@ -90,7 +105,7 @@ const inBox=(x,z,m)=>boxes.some(b=>x>b.minx-m&&x<b.maxx+m&&z>b.minz-m&&z<b.maxz+
  for(const L of lines)for(let t=L.a+4;t<L.b-3;t+=mr(8,11)){const [x,z]=L.fx(t);if(!ok(x,z,1.6))continue;const s=mr(.85,1.2);tr.push([x,1.7*s,z,s]);lf.push([x,3.6*s+1.1,z,1.6*s]);pl.push([x,.25,z,1.5,.5,1.5])}
  // 建物の足元の植え込み
  for(const b of boxes){if(b.wall||b.ramp||b.maxy<7||b.maxx-b.minx<5)continue;for(let k=0;k<2;k++){const side=mrng()<.5?-1:1,x=mr(b.minx+1.5,b.maxx-1.5),z=side<0?b.minz-1:b.maxz+1;if(!ok(x,z,.8))continue;pl.push([x,.25,z,2.2,.5,1]);for(let j=-1;j<=1;j++)sh.push([x+j*.7,.8,z,.55*mr(.8,1.2)])}}
- const mk=(arr,geo,mat,fn,shadow)=>{if(!arr.length)return;const im=new THREE.InstancedMesh(geo,mat,arr.length),M=new THREE.Matrix4(),q=new THREE.Quaternion();arr.forEach((a,i)=>{fn(M,q,a);im.setMatrixAt(i,M)});im.castShadow=!!shadow;im.receiveShadow=true;MAPFX.detail.add(im)};
+ const mk=(arr,geo,mat,fn,shadow)=>{const M=new THREE.Matrix4(),q=new THREE.Quaternion();arr.forEach(a=>{fn(M,q,a);mgInst(geo,mat,'detail',!!shadow,M)})};
  const one=new THREE.Quaternion();
  mk(tr,trunk,trM,(M,q,a)=>M.compose(new THREE.Vector3(a[0],a[1],a[2]),one,new THREE.Vector3(a[3],a[3],a[3])),true);
  mk(lf,leaf,lfM,(M,q,a)=>M.compose(new THREE.Vector3(a[0],a[1],a[2]),one,new THREE.Vector3(a[3],a[3]*.85,a[3])),true);
@@ -98,6 +113,7 @@ const inBox=(x,z,m)=>boxes.some(b=>x>b.minx-m&&x<b.maxx+m&&z>b.minz-m&&z<b.maxz+
  mk(pl,box,plM,(M,q,a)=>M.compose(new THREE.Vector3(a[0],a[1],a[2]),one,new THREE.Vector3(a[3],a[4],a[5])),false);
  MAPFX.counts={trees:tr.length,shrubs:sh.length,planters:pl.length}}
 
+mgFlush();
 // 看板の広告を、時間でゆっくり入れ替える（loop から呼ぶ）
 let adT=0,adN=0;
 function mapTick(now){if(!MAPFX.detail.visible||now-adT<9000)return;adT=now;adN++;MAPFX.ads.forEach((a,i)=>{if(!a.alt)a.alt=[adTexture(a.ai+1),adTexture(a.ai)];a.m.map=a.alt[(adN+i)%2];a.m.needsUpdate=true})}

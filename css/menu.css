@@ -23,3 +23,5 @@
 .card .skl i{font-style:normal;font:700 12px Rajdhani,sans-serif;background:#22324a;border-radius:3px;padding:0 5px;margin-right:4px}
 .note{font-size:13px;color:var(--dim);margin-top:14px}
 @media(max-width:860px){#menu{grid-template-columns:minmax(0,1fr)}#cls{grid-template-columns:minmax(0,1fr)}}
+
+#fpsbox{position:fixed;right:8px;bottom:8px;z-index:70;display:none;padding:3px 8px;font:600 12px 'Oxanium',monospace;color:#9fe;background:rgba(5,9,14,.6);border:1px solid rgba(120,200,255,.3);border-radius:4px;pointer-events:none;white-space:pre;text-align:right}
