@@ -4,12 +4,12 @@
 <title>STEEL FRONTLINE</title>
 <meta name="claude:search" content="ブラウザで遊べる6対6のメカチームシューター。オリジナル機体6種から1機を選び、ボットの味方と敵を相手にドミネーションやポイントキャプチャーで戦います。WASDとマウスで操作するFPS形式で、ブースト移動やスキル、必殺技があります。ヒーローシューター風の3Dゲームです。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=M+PLUS+1p:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/base.css?v=20261218a">
-<link rel="stylesheet" href="css/menu.css?v=20261218a">
-<link rel="stylesheet" href="css/hud.css?v=20261218a">
-<link rel="stylesheet" href="css/settings.css?v=20261218a">
-<link rel="stylesheet" href="css/lobby.css?v=20261218a">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Oxanium:wght@400;500;600;700&family=M+PLUS+1p:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/base.css?v=202612181136">
+<link rel="stylesheet" href="css/menu.css?v=202612181136">
+<link rel="stylesheet" href="css/hud.css?v=202612181136">
+<link rel="stylesheet" href="css/settings.css?v=202612181136">
+<link rel="stylesheet" href="css/lobby.css?v=202612181136">
 </head><body>
 
 <div id="menu">
@@ -37,10 +37,11 @@
 
 <div id="game"></div>
 <div id="hud">
- <canvas id="mini" width="200" height="144"></canvas>
- <div id="obj"></div><div id="feed"></div>
+ <canvas id="mini" width="240" height="172"></canvas>
+ <div id="pmarks"></div><div id="obj"></div><div id="feed"></div>
  <div id="cross"></div><div id="hitm"></div><div id="killc"></div><div id="tinfo"></div><div id="msg"></div>
- <div id="hpbox"><div class="cn"></div><div class="bar"><b></b><s></s></div><div class="hpn"></div><div class="bst"><b></b></div></div>
+ <div id="hpbox"><div class="ico"><img id="hpico" alt=""></div><div><div class="cn"></div><div class="hpn"></div><div class="bar"><b></b><s></s></div><div class="bst"><b></b></div></div></div>
+ <div id="ult"><svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="40"/><circle class="pg" cx="48" cy="48" r="40" stroke-dasharray="251.3" stroke-dashoffset="251.3"/></svg><div class="t"><div class="p"></div><div class="k">Q</div></div><div class="n"></div></div>
  <div id="ammo"></div><div id="skills"></div>
  <div id="vig"></div><div id="od"></div><div id="scope"></div><div id="board"></div>
 </div>
@@ -85,24 +86,24 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="js/config.js?v=20261218a"></script>
-<script src="js/data.js?v=20261218a"></script>
-<script src="js/menu.js?v=20261218a"></script>
-<script src="js/scene.js?v=20261218a"></script>
-<script src="js/map.js?v=20261218a"></script>
-<script src="js/collision.js?v=20261218a"></script>
-<script src="js/state.js?v=20261218a"></script>
-<script src="js/sound.js?v=20261218a"></script>
-<script src="js/mech.js?v=20261218a"></script>
-<script src="js/weapon-view.js?v=20261218a"></script>
-<script src="js/units.js?v=20261218a"></script>
-<script src="js/combat.js?v=20261218a"></script>
-<script src="js/skills.js?v=20261218a"></script>
-<script src="js/points.js?v=20261218a"></script>
-<script src="js/ai.js?v=20261218a"></script>
-<script src="js/input.js?v=20261218a"></script>
-<script src="js/hud.js?v=20261218a"></script>
-<script src="js/net.js?v=20261218a"></script>
-<script src="js/netplay.js?v=20261218a"></script>
-<script src="js/game.js?v=20261218a"></script>
+<script src="js/config.js?v=202612181136"></script>
+<script src="js/data.js?v=202612181136"></script>
+<script src="js/menu.js?v=202612181136"></script>
+<script src="js/scene.js?v=202612181136"></script>
+<script src="js/map.js?v=202612181136"></script>
+<script src="js/collision.js?v=202612181136"></script>
+<script src="js/state.js?v=202612181136"></script>
+<script src="js/sound.js?v=202612181136"></script>
+<script src="js/mech.js?v=202612181136"></script>
+<script src="js/weapon-view.js?v=202612181136"></script>
+<script src="js/units.js?v=202612181136"></script>
+<script src="js/combat.js?v=202612181136"></script>
+<script src="js/skills.js?v=202612181136"></script>
+<script src="js/points.js?v=202612181136"></script>
+<script src="js/ai.js?v=202612181136"></script>
+<script src="js/input.js?v=202612181136"></script>
+<script src="js/hud.js?v=202612181136"></script>
+<script src="js/net.js?v=202612181136"></script>
+<script src="js/netplay.js?v=202612181136"></script>
+<script src="js/game.js?v=202612181136"></script>
 </body></html>
