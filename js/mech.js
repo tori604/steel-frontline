@@ -100,11 +100,11 @@ const glbCache={};
 function loadGlb(cid){
  if(!glbCache[cid])glbCache[cid]=new Promise(res=>{
   if(!THREE.GLTFLoader){res(null);return}
-  new THREE.GLTFLoader().load('models/'+cid+'.glb',gl=>{
+  new THREE.GLTFLoader().load('models/'+cid+'.glb?v='+ASSET_VER,gl=>{
    try{const root=gl.scene,box=new THREE.Box3().setFromObject(root),sz=box.getSize(new THREE.Vector3()),c=box.getCenter(new THREE.Vector3());
     root.position.set(-c.x,-box.min.y,-c.z);                // 足元を y=0、水平は中央に
     const holder=new THREE.Group();holder.add(root);const cf=GLB_CFG[cid]||{};holder.scale.setScalar(MECH_H*(cf.s||1)/sz.y);holder.rotation.y=cf.yaw||0;
-    res(holder)}catch(e){res(null)}},undefined,()=>res(null))});
+    res(holder)}catch(e){res(null)}},undefined,err=>{console.warn('GLB の読み込みに失敗（箱モデルで表示します）:',cid,err&&err.message||err);res(null)})});
  return glbCache[cid]}
 // 輪郭：少し膨らませた裏面だけのメッシュ（inverted hull）。膨らみは画面上でほぼ一定の太さになるよう距離に比例させる
 function outlineMat(color,kk){return new THREE.ShaderMaterial({side:THREE.BackSide,transparent:true,depthWrite:true,fog:false,
