@@ -5,7 +5,7 @@ const MK=[markerTex('#6fb6ff'),markerTex('#ff6a3a')];
 const PALS={striker:{body:0xe6e7e3,sec:0x8d9196,dark:0x3c3f44},bulwark:{body:0x585b5f,sec:0x9a9270,dark:0x34363a},falcon:{body:0xd3d6da,sec:0x3d4759,dark:0x2b2f36},
  mender:{body:0xe3e5e1,sec:0x8fb5ae,dark:0x3d4246},phantom:{body:0x3b3e45,sec:0xd8d9d4,dark:0x24272c},howitzer:{body:0x5f6e45,sec:0x8a7d55,dark:0x3b3d3a}};
 function buildMech(cid,team){
- const T=TEAMCOL[rel(team)],P=PALS[cid],g=new THREE.Group(),mats=[];
+ const T=TEAMCOL[rel(team)],P=PALS[cid],root=new THREE.Group(),g=new THREE.Group(),mats=[];root.add(g); // root：位置と向き／g：全身の動き（足元が支点）
  const S=(c,o)=>{const m=new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.5,metalness:.35,envMapIntensity:.6},o||{}));mats.push(m);return m};
  const Gl=c=>{const m=new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(1.7),toneMapped:false});mats.push(m);return m};
  const body=S(P.body),sec=S(P.sec),dark=S(P.dark,{roughness:.8}),trim=S(T.trim,{roughness:.45}),glow=Gl(T.glow);
@@ -84,7 +84,7 @@ function buildMech(cid,team){
   gun=grp(1.02,.72,-.25,torso);B(.6,.6,2.2,body,0,0,-.3,gun);B(.62,.62,.3,sec,0,0,-1.2,gun);B(.55,.55,.05,dark,0,0,-1.42,gun);B(.62,.62,.08,trim,0,0,-.95,gun);
  }
  const marker=new THREE.Sprite(new THREE.SpriteMaterial({map:MK[rel(team)],depthTest:false,transparent:true}));marker.scale.set(.9,.9,1);marker.renderOrder=9;scene.add(marker);
- const mech={g,mats,legL,legR,torso,gun,marker};
+ const mech={g:root,pose:g,cid,mats,legL,legR,torso,gun,marker,an:null,dieT:0};
  if(GLB_MODELS.includes(cid))attachModel(mech,cid,team);
  return mech;
 }
@@ -118,10 +118,66 @@ function attachModel(mech,cid,team){
   m.traverse(o=>{if(o.isMesh)meshes.push(o)});
   for(const o of meshes){o.material=o.material.clone();o.castShadow=true;ms.push(o.material);const ol=new THREE.Mesh(o.geometry,om);ol.frustumCulled=false;o.add(ol)}
   if(!ms.length)return;
-  for(const c of[...mech.g.children]){mech.g.remove(c);c.traverse(o=>{if(o.geometry)o.geometry.dispose()})}   // 箱モデルを外す（脚・胴などの参照は動かしても無害）
-  mech.g.add(m);
+  for(const c of[...mech.pose.children]){mech.pose.remove(c);c.traverse(o=>{if(o.geometry)o.geometry.dispose()})}   // 箱モデルを外す（脚・胴などの参照は動かしても無害）
+  mech.pose.add(m);
   mech.mats.splice(0,mech.mats.length,ms[0],ms[1]||ms[0],...ms.slice(2),om);
   setOpacity(mech,mech.op===undefined?1:mech.op);mech.glb=true})}
 GLB_MODELS.forEach(loadGlb);
 
 
+
+/* ---------- 全身の動き（骨を使わず、モデル全体を揺らす・傾ける。見た目だけで当たり判定・同期には影響しない） ---------- */
+// 入力は位置・速度・接地・スラスター・射撃・被弾だけなので、オンラインの他人の機体も受信した状態から同じ動きになる。
+// 機体ごとの大きさ：bob=歩行の上下(m) sway=左右の体重移動(m) lean=前傾 roll=旋回の傾き land=着地の沈み込み
+//  kick=射撃の反動 hurt=被弾のよろめき resp=戻りの速さ（小さいほど重い） damp=揺れの収まりやすさ（大きいほど揺り返しが少ない）
+const MOTION_CFG={
+ striker: {bob:.06, sway:.05, lean:1,   roll:1,   land:1,   kick:1,   hurt:1,   resp:1,    damp:.55},
+ bulwark: {bob:.09, sway:.08, lean:.55, roll:.55, land:1.4, kick:.45, hurt:.45, resp:.62,  damp:.75},
+ falcon:  {bob:.05, sway:.04, lean:1,   roll:1,   land:.9,  kick:1,   hurt:1,   resp:1.05, damp:.55},
+ mender:  {bob:.06, sway:.05, lean:.9,  roll:.9,  land:1,   kick:.9,  hurt:1,   resp:1,    damp:.55},
+ phantom: {bob:.035,sway:.03, lean:1.35,roll:1.4, land:.7,  kick:1.1, hurt:1.25,resp:1.35, damp:.45},
+ howitzer:{bob:.09, sway:.08, lean:.5,  roll:.5,  land:1.4, kick:.7,  hurt:.45, resp:.62,  damp:.75},
+};
+const DIE_T=.5;   // 撃破されてから爆発するまでの崩れ落ちる時間（秒）
+const spr=()=>({x:0,v:0});
+// ばね：目標 t に向かって、固有角速度 w・減衰比 z で追従する（少しだけ揺り返す）
+function sprStep(s,t,w,z,dt){s.v+=((t-s.x)*w*w-2*z*w*s.v)*dt;s.x+=s.v*dt}
+function motionReset(m){m.dieT=0;m.an=null;m.pose.position.set(0,0,0);m.pose.rotation.set(0,0,0)}
+function motionDie(u){const m=u.mech;if(!m)return false;
+ if(!m.an)m.an=motionState(u);
+ m.dieT=DIE_T;m.an.fall=Math.random()<.5?-1:1;m.an.side=Math.random()<.5?-1:1;m.an.p0=m.an.pitch.x;m.an.r0=m.an.roll.x;return true}
+function motionState(u){return{pitch:spr(),roll:spr(),y:spr(),gait:0,fv:0,sv:0,fr:0,sr:0,yawPrev:u.yaw,yawRate:0,air:false,fallV:0,rc:u.recoil}}
+function animateMech(u,dt){
+ const m=u.mech,C=MOTION_CFG[m.cid]||MOTION_CFG.striker,P=m.pose;if(!m.an)m.an=motionState(u);const a=m.an;
+ if(m.dieT>0){   // 撃破：膝から崩れつつ前か後ろへ倒れ込み、最後に爆発
+  m.dieT-=dt;const k=clamp(1-m.dieT/DIE_T,0,1),e=k*k;
+  P.rotation.set(a.p0*(1-k)+a.fall*(.15*Math.sin(k*PI)+.85*e)*.9,0,a.r0*(1-k)+a.side*.35*e);   // 撃たれた瞬間の傾きから、倒れる向きへ移っていく
+  P.position.set(0,-.9*e*(m.cid==='bulwark'?1.1:1),0);
+  if(m.dieT<=0){m.dieT=0;m.g.visible=false;const p=m.g.position;boom(new V3(p.x,p.y+1.6,p.z),3.2,0xff8a3a);sfx('boom',.7,p)}
+  return}
+ const sp=Math.hypot(u.vel.x,u.vel.z),fw=-Math.sin(u.yaw),fz=-Math.cos(u.yaw);
+ const vf=u.vel.x*fw+u.vel.z*fz,vr=u.vel.x*-fz+u.vel.z*fw;          // 前後・左右の速度（機体の向き基準）
+ const q=k=>Math.min(1,k*dt),R=C.resp;   // R：瞬間的な揺れは戻りの速さに比例させる（重い機体ほど小さく、ゆっくり）
+ a.fv+=(vf-a.fv)*q(12);a.sv+=(vf-a.sv)*q(3);a.fr+=(vr-a.fr)*q(12);a.sr+=(vr-a.sr)*q(3);  // 速い平均−遅い平均＝加速の目安（受信データのガタつきも吸収）
+ const yr=clamp(angDiff(a.yawPrev,u.yaw)/Math.max(dt,1e-4),-4,4);a.yawPrev=u.yaw;a.yawRate+=(yr-a.yawRate)*q(8);
+ const run=Math.min(1,sp/u.c.speed),gnd=u.onGround&&u.dashT<=0;
+ a.gait+=((gnd?run:0)-a.gait)*q(6);
+ // 着地：空中で一番速かった落下速度に応じて沈み込む
+ if(!u.onGround){if(!a.air){a.air=true;a.fallV=0}a.fallV=Math.min(a.fallV,u.vel.y)}
+ else if(a.air){a.air=false;const imp=Math.min(20,-a.fallV);if(imp>2){a.y.v-=imp*.45*C.land*R;a.pitch.v-=imp*.06*C.land*R}}
+ // 射撃の反動（u.recoil が跳ね上がったら1発）。威力の大きい武器ほど大きくのけぞる
+ if(u.recoil>a.rc+.05){const w=u.c.wpn;a.pitch.v+=2.6*C.kick*R*clamp(w.dmg*(w.pellets||1)/70,.2,1.2)}
+ a.rc=u.recoil;
+ // 被弾（hurtT はダメージ時に立つ。ホストでも受信側でも同じ）：後ろへのけぞり、左右どちらかへよろめく
+ if(u.hurtT>0){u.hurtT=0;a.pitch.v+=2.2*C.hurt*R;a.roll.v+=(Math.random()<.5?-1:1)*2*C.hurt*R;a.y.v-=.6*C.hurt*R}
+ let tp=-(.028*(a.fv-a.sv)+.006*clamp(vf,-20,20))*C.lean;          // 加速で前傾・減速で起き上がる（＋走行中の軽い前傾）
+ if(u.thrust)tp+=.13;                                                // スラスター上昇中は後ろへ反る
+ let tr=-.025*(a.fr-a.sr)*C.lean+a.yawRate*.07*C.roll*(.3+.7*run); // 横への加速の逆へ・旋回の内側へ傾く
+ tp=clamp(tp,-.28,.25);tr=clamp(tr,-.22,.22);
+ const w=9*C.resp;
+ sprStep(a.pitch,tp,w,C.damp,dt);sprStep(a.roll,tr,w,C.damp,dt);sprStep(a.y,0,w*1.3,C.damp,dt);
+ // 歩行：1歩ごとに沈んで浮く（脚が開いたとき低い）。1周期で左右へ体重移動
+ const g=a.gait,ph=u.phase,bob=-C.bob*g*(1-Math.cos(2*ph))*.5*(u.sprinting?1.4:1),sw=C.sway*g*Math.cos(ph);
+ P.position.set(sw,bob+a.y.x,0);
+ P.rotation.set(clamp(a.pitch.x,-.5,.5),0,clamp(a.roll.x,-.45,.45)-sw*.6);
+}

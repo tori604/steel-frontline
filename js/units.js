@@ -16,7 +16,7 @@ function spawnPoint(team){const s=sideOf(team);
 function spawn(u){if(u.ci!==u.nextCi)setClass(u,u.nextCi);
  u.pos.copy(spawnPoint(u.team));u.vel.set(0,0,0);u.hp=u.maxhp;u.ammo=u.c.wpn.mag;u.reloadT=0;u.fireT=0;u.alive=true;u.tshield=0;u.dashT=0;u.charge=null;
  for(const k in u.buf)u.buf[k]=0;u.boost=100;u.yaw=sideOf(u.team)<0?-PI/2:PI/2;u.pitch=0;
- if(u.mech){u.mech.g.visible=true;setOpacity(u.mech,1)}
+ if(u.mech){u.mech.g.visible=true;setOpacity(u.mech,1);motionReset(u.mech)}
  if(u.ai){u.ai.t=0;u.ai.target=null;u.ai.lastPos.copy(u.pos)}}
 
 /* ---------- 移動 ---------- */
