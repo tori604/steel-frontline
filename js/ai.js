@@ -45,7 +45,7 @@ function botThink(u,dt){
  if(tg){
   ai.strafeT-=dt;if(ai.strafeT<=0){ai.strafeT=.5+Math.random()*1.2;ai.strafe=Math.random()<.5?-1:1}
   const dx=tg.pos.x-u.pos.x,dz=tg.pos.z-u.pos.z,dd=Math.hypot(dx,dz)||1;
-  wish.multiplyScalar(dist>8?.6:.15).add(new V3(-dz/dd*ai.strafe*.85,0,dx/dd*ai.strafe*.85));
+  wish.multiplyScalar(plPull(u,dist)).add(new V3(-dz/dd*ai.strafe*.85,0,dx/dd*ai.strafe*.85));
   if(u.c.id==='phantom'&&dd>4)wish.add(new V3(dx/dd*1.2,0,dz/dd*1.2));
   if(u.c.id==='falcon'&&dd<18)wish.add(new V3(-dx/dd,0,-dz/dd));
   if(wish.lengthSq())wish.normalize();
