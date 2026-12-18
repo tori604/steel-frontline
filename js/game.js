@@ -84,7 +84,7 @@ let last=performance.now();
 function simStep(dt){if(!game.paused||online.active){game.time+=dt;updateUnits(dt);updateProjs(dt);updateBeams(dt);updateWorld(dt);if(!game.over)updateMode(dt)}}
 let lastRaf=performance.now();
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.033,(now-last)/1000);last=now;lastRaf=now;
- if(game&&game.running){simStep(dt);updateCamera(dt);updateHud(dt);if(online.active)netTick(now)}
+ if(game&&game.running){simStep(dt);updateCamera(dt);updateHud(dt);if(typeof mapTick==='function')mapTick(now);if(online.active)netTick(now)}
  else{const t=now/1000;camera.position.set(Math.sin(t*.08)*60,22,Math.cos(t*.08)*45);camera.lookAt(0,2,0);camera.fov=60;camera.updateProjectionMatrix()}
  if(composer&&GFX[settings.gfx].bloom)composer.render();else renderer.render(scene,camera)}
 // タブが裏に回ると requestAnimationFrame が止まる。オンライン中は Web Worker のタイマーで計算と送信だけ回し続ける（描画はしない）
