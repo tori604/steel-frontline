@@ -28,7 +28,7 @@ try{if(THREE.EffectComposer&&THREE.UnrealBloomPass){composer=new THREE.EffectCom
   {const ss=ssaoPass.setSize.bind(ssaoPass);ssaoPass.setSize=(w,h)=>ss(Math.max(1,w*.7|0),Math.max(1,h*.7|0));ssaoPass.setSize(innerWidth,innerHeight)}   // SSAO は縦横7割の解像度（面積では約半分）で計算する。半分（縦横1/2）だと縁がギザギザに見えたため   // SSAO は半分の解像度で計算する
   const sr=ssaoPass.render.bind(ssaoPass);ssaoPass.render=function(...a){const hid=[];if(typeof fx!=='undefined')for(const f of fx)if(f.m&&f.m.visible){f.m.visible=false;hid.push(f.m)}sr(...a);for(const m of hid)m.visible=true}}}}catch(e){composer=null}
 function sizeFx(){if(!composer)return;const pr=renderer.getPixelRatio();composer.setSize(innerWidth,innerHeight);if(fxaa)fxaa.material.uniforms.resolution.value.set(1/(innerWidth*pr),1/(innerHeight*pr))}
-function applyGfx(){const q=GFX[settings.gfx];if(ssaoPass)ssaoPass.enabled=settings.gfx===0;applyEnv();if(typeof mapApplyGfx==='function')mapApplyGfx();renderer.setPixelRatio(Math.min(devicePixelRatio||1,q.pr));renderer.setSize(innerWidth,innerHeight);
+function applyGfx(){const q=GFX[settings.gfx];if(ssaoPass)ssaoPass.enabled=!!settings.ssao&&settings.gfx<=1;   // SSAO は画質とは別の設定（初期オフ）applyEnv();if(typeof mapApplyGfx==='function')mapApplyGfx();renderer.setPixelRatio(Math.min(devicePixelRatio||1,q.pr));renderer.setSize(innerWidth,innerHeight);
  if(sun.shadow.mapSize.x!==q.sh){sun.shadow.mapSize.set(q.sh,q.sh);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}sizeFx()}
 const sun=new THREE.DirectionalLight(0xfff1dc,1.05);sun.position.set(40,95,30);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-95,right:95,top:62,bottom:-62,far:240});sun.shadow.bias=-.0005;scene.add(sun);

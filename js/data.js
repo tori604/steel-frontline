@@ -33,7 +33,7 @@ const CLASSES=[
 ];
 const MODES=[{id:'dom',name:'ドミネーション'},{id:'atk',name:'ポイントキャプチャー（攻撃）'},{id:'def',name:'ポイントキャプチャー（防衛）'}];
 const DIFFS=[{name:'やさしい',aim:.05,react:.5,turn:8,head:.05},{name:'ふつう',aim:.028,react:.3,turn:12,head:.15},{name:'つよい',aim:.015,react:.16,turn:17,head:.3}];
-const settings={cls:0,mode:0,diff:1,gfx:0,fps:0};
-const GFX=[{name:'高画質',pr:2,sh:4096,bloom:true},{name:'標準',pr:1.5,sh:2048,bloom:true},{name:'軽量',pr:1,sh:1024,bloom:false}];
+const settings={cls:0,mode:0,diff:1,gfx:1,fps:0,ssao:0};   // 初めて遊ぶ人の画質は「標準」。保存済みの設定があればそちらを使う
+const GFX=[{name:'高画質',pr:1.75,sh:4096,bloom:true},{name:'標準',pr:1.5,sh:2048,bloom:true},{name:'軽量',pr:1,sh:1024,bloom:false}];
 try{const s=JSON.parse(localStorage.getItem('sf-set')||'null');if(s)Object.assign(settings,s)}catch(e){}
 

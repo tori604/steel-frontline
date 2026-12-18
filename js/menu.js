@@ -4,6 +4,7 @@ function mechIcon(i){return `<img src="${ART[CLASSES[i].id]}" alt="">`}
 function renderMenu(){
  $('#modes').innerHTML=MODES.map((m,i)=>`<button aria-pressed="${settings.mode===i}" data-i="${i}">${m.name}</button>`).join('');
  $('#gfxs').innerHTML=GFX.map((m,i)=>`<button aria-pressed="${settings.gfx===i}" data-i="${i}">${m.name}</button>`).join('');
+ $('#ssaos').innerHTML=['オフ','オン'].map((n,i)=>`<button aria-pressed="${(settings.ssao|0)===i}" data-i="${i}">${n}</button>`).join('');
  $('#fpss').innerHTML=['オフ','オン'].map((n,i)=>`<button aria-pressed="${(settings.fps|0)===i}" data-i="${i}">${n}</button>`).join('');
  $('#diffs').innerHTML=DIFFS.map((m,i)=>`<button aria-pressed="${settings.diff===i}" data-i="${i}">${m.name}</button>`).join('');
  $('#cls').innerHTML=CLASSES.map((c,i)=>`<button class="card" aria-pressed="${settings.cls===i}" data-i="${i}">${mechIcon(i)}<div><span class="nm">${c.name}</span><span class="rl">${c.role}</span></div><div class="st">耐久 ${c.hp}・${c.wpn.name}</div><div class="st">${c.desc}</div><div class="skl"><i>E</i>${c.e.name}　<i>F</i>${c.f.name}<br><i>Q</i>${c.q.name}</div></button>`).join('');
@@ -11,6 +12,7 @@ function renderMenu(){
 renderMenu();
 $('#modes').onclick=e=>{const b=e.target.closest('button');if(b){settings.mode=+b.dataset.i;renderMenu()}};
 $('#gfxs').onclick=e=>{const b=e.target.closest('button');if(b){settings.gfx=+b.dataset.i;renderMenu()}};
+$('#ssaos').onclick=e=>{const b=e.target.closest('button');if(b){settings.ssao=+b.dataset.i;try{localStorage.setItem('sf-set',JSON.stringify(settings))}catch(x){}renderMenu()}};
 $('#fpss').onclick=e=>{const b=e.target.closest('button');if(b){settings.fps=+b.dataset.i;try{localStorage.setItem('sf-set',JSON.stringify(settings))}catch(x){}renderMenu()}};
 $('#diffs').onclick=e=>{const b=e.target.closest('button');if(b){settings.diff=+b.dataset.i;renderMenu()}};
 $('#cls').onclick=e=>{const b=e.target.closest('button');if(b){settings.cls=+b.dataset.i;renderMenu()}};
