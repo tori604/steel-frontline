@@ -83,11 +83,28 @@ function updateHud(dt){
    for(const x of units.filter(x=>x.team===t))s+=`<tr class="${x.isPlayer?'me':''}"><td>${x.name}</td><td>${x.c.name}</td><td>${x.kills}</td><td>${x.deaths}</td><td>${Math.round(x.dmg)}</td></tr>`;s+='</table>'}bd.innerHTML=s}else bd.style.display='none';
  drawMini();
 }
-function drawMini(){const W=200,Hh=144,sx=W/(2*MX+4),sz=Hh/(2*MZ+4),X=x=>(x+MX+2)*sx,Z=z=>(z+MZ+2)*sz;
- mini.clearRect(0,0,W,Hh);mini.fillStyle='#ffffff30';for(const b of boxes)if(!b.wall){mini.fillStyle=`rgba(255,255,255,${(.15+Math.min(b.maxy,18)/30).toFixed(2)})`;mini.fillRect(X(b.minx),Z(b.minz),(b.maxx-b.minx)*sx,(b.maxz-b.minz)*sz)}
- for(const p of game.points){if(!p.g.visible)continue;mini.strokeStyle=p.owner===myTeam?'#2f7bff':p.owner>=0?'#ff5a1f':game.cap?'#ffd45a':'#ddd';mini.lineWidth=2;mini.beginPath();mini.arc(X(p.x),Z(p.z),PR*sx,0,7);mini.stroke()}
- for(const u of units){if(!u.alive||u.isPlayer)continue;if(u.team!==myTeam&&!(u.spotted>0||u.revealT>0))continue;mini.fillStyle=u.team===myTeam?'#6fb6ff':'#ff6a3a';mini.beginPath();mini.arc(X(u.pos.x),Z(u.pos.z),3,0,7);mini.fill()}
- const p=player;if(p.alive){mini.save();mini.translate(X(p.pos.x),Z(p.pos.z));mini.rotate(-p.yaw);mini.fillStyle='#fff';mini.beginPath();mini.moveTo(0,-6);mini.lineTo(4,4);mini.lineTo(-4,4);mini.closePath();mini.fill();mini.restore()}}
+function drawMini(){const W=240,Hh=172,sx=W/(2*MX+4),sz=Hh/(2*MZ+4),X=x=>(x+MX+2)*sx,Z=z=>(z+MZ+2)*sz,c=mini,AL='93,180,255',FO='255,122,69';
+ c.clearRect(0,0,W,Hh);
+ // 出撃エリア（左右の端）を、その側のチームの色でうっすら
+ for(const t of[0,1]){const s=sideOf(t),x0=s<0?X(-MX):X(MX-12);c.fillStyle=`rgba(${rel(t)===0?AL:FO},.10)`;c.fillRect(x0,0,12*sx,Hh)}
+ // 建物：細い線と、高さに応じた薄い塗り
+ c.lineWidth=1;for(const b of boxes)if(!b.wall){const a=.05+Math.min(b.maxy,18)/18*.16;c.fillStyle=`rgba(170,215,255,${a.toFixed(2)})`;c.strokeStyle='rgba(170,215,255,.32)';
+  const x=X(b.minx),z=Z(b.minz),w=(b.maxx-b.minx)*sx,h=(b.maxz-b.minz)*sz;c.fillRect(x,z,w,h);c.strokeRect(x+.5,z+.5,w-1,h-1)}
+ // 拠点：細いリングと、占拠の進みを示す円弧
+ for(const p of game.points){if(!p.g.visible)continue;const r=PR*sx,cx=X(p.x),cz=Z(p.z);
+  let col,prog;if(game.cap){col=p.contested?'255,212,90':game.cap.atk===myTeam?AL:FO;prog=game.cap.prog}
+  else{prog=p.owner>=0?100:Math.abs(p.prog);col=p.contested?'255,212,90':p.owner>=0?(p.owner===myTeam?AL:FO):p.prog!==0?((p.prog>0)===(myTeam===0)?AL:FO):'220,220,220'}
+  c.strokeStyle='rgba(255,255,255,.25)';c.lineWidth=1;c.beginPath();c.arc(cx,cz,r,0,7);c.stroke();
+  if(prog>0){c.strokeStyle=`rgb(${col})`;c.lineWidth=2.5;c.beginPath();c.arc(cx,cz,r,-PI/2,-PI/2+prog/100*2*PI);c.stroke()}
+  c.fillStyle=`rgba(${col},.9)`;c.font='600 11px Oxanium,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(p.label,cx,cz+.5)}
+ // 機体：味方は青い点＋向き、見えている敵はオレンジのひし形
+ for(const u of units){if(!u.alive||u.isPlayer)continue;const vis=u.team===myTeam||u.spotted>0||u.revealT>0;if(!vis)continue;const x=X(u.pos.x),z=Z(u.pos.z);
+  if(u.team===myTeam){c.fillStyle=`rgb(${AL})`;c.beginPath();c.arc(x,z,2.6,0,7);c.fill();c.strokeStyle=`rgba(${AL},.8)`;c.lineWidth=1;c.beginPath();c.moveTo(x,z);c.lineTo(x-Math.sin(u.yaw)*6,z-Math.cos(u.yaw)*6);c.stroke()}
+  else{c.fillStyle=`rgb(${FO})`;c.beginPath();c.moveTo(x,z-3.4);c.lineTo(x+3.4,z);c.lineTo(x,z+3.4);c.lineTo(x-3.4,z);c.closePath();c.fill()}}
+ // 自機：白い三角と、視界の扇形
+ const p=player;if(p.alive){c.save();c.translate(X(p.pos.x),Z(p.pos.z));c.rotate(-p.yaw);
+  const g=c.createRadialGradient(0,0,0,0,0,34);g.addColorStop(0,'rgba(255,255,255,.28)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.beginPath();c.moveTo(0,0);c.arc(0,0,34,-PI/2-.62,-PI/2+.62);c.closePath();c.fill();
+  c.fillStyle='#fff';c.beginPath();c.moveTo(0,-6);c.lineTo(4,4.5);c.lineTo(0,2.2);c.lineTo(-4,4.5);c.closePath();c.fill();c.restore()}}
 function renderDeadCls(){$('#deadcls').innerHTML=CLASSES.map((c,i)=>`<button data-i="${i}" class="${player.nextCi===i?'on':''}">${i+1}. ${c.name}</button>`).join('')}
 $('#deadcls').onclick=e=>{const b=e.target.closest('button');if(b){player.nextCi=+b.dataset.i;renderDeadCls()}};
 function showDead(src){$('#dead').style.display='grid';$('#deadby').textContent=src&&src!==player?`${src.name}（${src.c.name}）に撃破されました`:'';renderDeadCls()}

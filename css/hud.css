@@ -2,7 +2,7 @@
 /* ---------- HUD（半透明・細線・チームカラーの差し色。味方=青／敵=オレンジ） ---------- */
 :root{--ally:#5db4ff;--ally2:#bfe3ff;--foe:#ff7a45;--foe2:#ffd0b8;--hl:rgba(170,215,255,.38);--hp:rgba(7,12,19,.42);--gold:#ffd45a;--fnum:'Oxanium','Rajdhani',sans-serif;--fui:'Oxanium','Rajdhani','M PLUS 1p',sans-serif}
 #hud{font-family:var(--fui)}
-#mini{position:absolute;left:16px;top:16px;width:200px;height:144px;background:var(--hp);border:1px solid var(--hl);clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
+#mini{position:absolute;left:16px;top:16px;width:240px;height:172px;background:var(--hp);box-shadow:inset 0 0 0 1px var(--hl);clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
 /* 上中央：スコア帯 */
 #obj{position:absolute;left:50%;top:12px;transform:translateX(-50%);width:min(560px,60vw);text-align:center}
 #obj .tb{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:46px;background:linear-gradient(90deg,rgba(93,180,255,.16),var(--hp) 30%,var(--hp) 70%,rgba(255,122,69,.16));clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 100%,0 100%);position:relative}
@@ -26,20 +26,20 @@
 /* 右上：キルログ */
 #feed{position:absolute;right:16px;top:16px;display:grid;gap:3px;justify-items:end;font-size:14px}
 #feed div{background:var(--hp);padding:2px 10px;border-right:2px solid var(--hl)}
-#hud{position:fixed;inset:0;pointer-events:none;display:none;font-family:Rajdhani,"M PLUS 1p",sans-serif;text-shadow:0 1px 2px #000a}
+#hud{position:fixed;inset:0;pointer-events:none;display:none;font-family:var(--fui);text-shadow:0 1px 2px #000a}
 .t0{color:#8ec5ff}.t1{color:#ff9a6a}
 #cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);line-height:0;--cc:#fff}
 #cross svg{display:block;overflow:visible}
 #cross::before{left:12px;top:0;width:2px;height:26px;clip-path:polygon(0 0,100% 0,100% 35%,0 35%,0 65%,100% 65%,100% 100%,0 100%)}
 #cross::after{top:12px;left:0;height:2px;width:26px;clip-path:polygon(0 0,35% 0,35% 100%,0 100%,0 0,65% 0,100% 0,100% 100%,65% 100%)}
 #hitm{position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%) rotate(45deg) scale(var(--s,1));opacity:0;border:3px solid #fff;filter:drop-shadow(0 0 2px #000);border-radius:2px;clip-path:polygon(0 0,30% 0,30% 30%,0 30%,0 70%,30% 70%,30% 100%,0 100%,0 0,100% 0,100% 30%,70% 30%,70% 0,100% 0,100% 100%,70% 100%,70% 70%,100% 70%,100% 100%)}
-.dn{position:absolute;transform:translate(-50%,-100%);font:700 22px Rajdhani,"M PLUS 1p",sans-serif;color:#fff;text-shadow:0 0 3px #000,0 1px 2px #000;white-space:nowrap}
+.dn{position:absolute;transform:translate(-50%,-100%);font:700 22px var(--fui);color:#fff;text-shadow:0 0 3px #000,0 1px 2px #000;white-space:nowrap}
 .dn.hd{color:#ffd45a;font-size:28px}.dn.kl{color:#ff5a4d;font-size:30px}
-#killc{position:absolute;left:50%;top:calc(50% + 60px);transform:translateX(-50%);font:700 24px Rajdhani,"M PLUS 1p";color:#ff6a5a;opacity:0;transition:opacity .2s;white-space:nowrap}
+#killc{position:absolute;left:50%;top:calc(50% + 60px);transform:translateX(-50%);font:700 24px var(--fui);color:#ff6a5a;opacity:0;transition:opacity .2s;white-space:nowrap}
 #cross.on{--cc:#ff4d4d!important}
 #tinfo{position:absolute;left:50%;top:calc(50% - 70px);transform:translateX(-50%);text-align:center;font-size:15px}
 #tinfo .b{width:140px;height:5px;background:#0008;margin:3px auto 0}#tinfo .b b{display:block;height:100%;background:var(--r)}
-#msg{position:absolute;left:50%;top:26%;transform:translateX(-50%);font:700 30px Rajdhani,"M PLUS 1p";text-align:center;white-space:nowrap}
+#msg{position:absolute;left:50%;top:26%;transform:translateX(-50%);font:700 30px var(--fui);text-align:center;white-space:nowrap}
 #vig{position:absolute;inset:0;box-shadow:inset 0 0 140px 30px rgba(255,30,30,.0);transition:box-shadow .25s}
 #od{position:absolute;inset:0;box-shadow:inset 0 0 90px 10px rgba(255,200,60,.35);display:none}
 #scope{position:absolute;inset:0;display:none;background:radial-gradient(circle at 50% 50%,transparent 0 31vmin,#000 31.3vmin)}
@@ -50,11 +50,11 @@
 #board tr.me{background:#2f7bff33}
 .ovl{position:fixed;inset:0;z-index:15;display:none;place-items:center;text-align:center;background:rgba(5,9,14,.55)}
 .ovl .box{background:rgba(9,15,23,.94);border:1px solid #2a3a50;border-radius:12px;padding:26px 30px;max-width:94vw}
-.ovl h3{margin:0 0 6px;font:700 40px Rajdhani,"M PLUS 1p"}
+.ovl h3{margin:0 0 6px;font:700 40px var(--fui)}
 .ovl .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
 .ovl .row button{background:#16212f;border:1px solid #2a3a50;border-radius:6px;padding:8px 12px;min-height:44px}
 .ovl .row button.on{background:var(--b);border-color:var(--b)}
-.ovl .big{background:var(--r);border:0;border-radius:6px;padding:12px 28px;font:700 20px Rajdhani,"M PLUS 1p";margin:8px 6px 0}
+.ovl .big{background:var(--r);border:0;border-radius:6px;padding:12px 28px;font:700 20px var(--fui);margin:8px 6px 0}
 #dead{background:linear-gradient(transparent,rgba(5,9,14,.7));place-items:end center;padding-bottom:12vh;pointer-events:none}
 #dead .box{pointer-events:auto}
 
