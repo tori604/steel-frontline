@@ -8,6 +8,7 @@ const MX=80,MZ=49,PR=8;
  x.strokeStyle='rgba(50,45,40,.35)';x.lineWidth=1;for(let i=0;i<14;i++){x.beginPath();let px=Math.random()*512,py=Math.random()*512;x.moveTo(px,py);for(let k=0;k<6;k++){px+=(Math.random()-.5)*40;py+=(Math.random()-.5)*40;x.lineTo(px,py)}x.stroke()}
  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(20,13);t.anisotropy=ANISO;
  const gm=new THREE.Mesh(new THREE.PlaneGeometry(2*MX+40,2*MZ+40),new THREE.MeshStandardMaterial({map:t,roughness:.92,envMapIntensity:.22}));gm.rotation.x=-PI/2;gm.receiveShadow=true;scene.add(gm);
+ new THREE.TextureLoader().load('assets/polyhaven/concrete_pavement_diff_1k.jpg',pt=>{pt.wrapS=pt.wrapT=THREE.RepeatWrapping;pt.repeat.set((2*MX+40)/3,(2*MZ+40)/3);pt.anisotropy=ANISO;gm.material.map=pt;gm.material.color.set(0xb4c0cc);gm.material.needsUpdate=true}); // 歩道：Poly Haven の舗装テクスチャ
  const far=new THREE.Mesh(new THREE.PlaneGeometry(900,900),new THREE.MeshStandardMaterial({color:0x7d7a6a,roughness:1}));far.rotation.x=-PI/2;far.position.y=-.05;scene.add(far);}
 const boxes=[];
 const edgeMat=new THREE.LineBasicMaterial({color:0x26282c,transparent:true,opacity:.22});
@@ -19,11 +20,18 @@ const winTex=(()=>{const c=document.createElement('canvas');c.width=c.height=256
  for(let r=0;r<4;r++){x.fillStyle='rgba(0,0,0,.18)';x.fillRect(0,r*64+58,256,4);for(let k=0;k<4;k++){const X=12+k*62,Y=10+r*64;x.fillStyle='#5b5f63';x.fillRect(X-3,Y-3,46,40);
   const lit=Math.random()<.18;const g=x.createLinearGradient(X,Y,X+40,Y+34);g.addColorStop(0,lit?'#f3e2a8':'#6e8ba3');g.addColorStop(.55,lit?'#e8cf86':'#33475a');g.addColorStop(1,lit?'#d9bd70':'#26323f');x.fillStyle=g;x.fillRect(X,Y,40,34);
   x.fillStyle='#4a4e52';x.fillRect(X+19,Y,2,34);x.fillStyle='rgba(255,255,255,.25)';x.fillRect(X+2,Y+2,10,3);x.fillStyle='#d6d1c4';x.fillRect(X-4,Y+35,48,3)}}return c})();
-function bmat(col,w,h){if(h<7)return mat(col,w,h);const t=new THREE.CanvasTexture(winTex);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(Math.max(1,Math.round(w/7)),Math.max(1,Math.round(h/7)));t.anisotropy=ANISO;return new THREE.MeshStandardMaterial({map:t,color:col,roughness:.75,metalness:.05,envMapIntensity:.32})}
+// 高い建物の外壁：自作のパネル外壁（art.js）。テクスチャは3種類×差し色3色だけ作って共有し、寸法の違いは UV の拡大で合わせる
+const facMat={},roofMat=new THREE.MeshStandardMaterial({color:0x6a7077,roughness:.9,metalness:.05,envMapIntensity:.3});
+function bmat(col,w,h,idx=0){if(h<7)return mat(col,w,h);const v=idx%3,acc=(idx*7>>1)%3,tint=new THREE.Color(col).lerp(new THREE.Color(0xf0f4fa),.8).getHex(),k=v+'|'+acc+'|'+tint;if(facMat[k])return facMat[k];const f=facadeTex(v,acc);
+ return facMat[k]=new THREE.MeshStandardMaterial({map:f.map,emissiveMap:f.emi,emissive:0xffffff,emissiveIntensity:1.3,bumpMap:f.bump,bumpScale:1.6,color:tint,roughness:.62,metalness:.1,envMapIntensity:1.0})}
+function scaleUV(geo,w,d,h){const uv=geo.attributes.uv,sz=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];for(let f=0;f<6;f++)for(let i=0;i<4;i++){const j=f*4+i;uv.setXY(j,uv.getX(j)*sz[f][0]/8,uv.getY(j)*sz[f][1]/8)}uv.needsUpdate=true}
 function addBox(cx,cz,w,d,h,col,y0=0,wall=false,ramp=false){
  boxes.push({minx:cx-w/2,maxx:cx+w/2,minz:cz-d/2,maxz:cz+d/2,miny:y0,maxy:y0+h,wall,ramp});
- const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),wall?mat(col,Math.max(w,d),h):bmat(col,Math.max(w,d),h));m.position.set(cx,y0+h/2,cz);m.castShadow=m.receiveShadow=true;scene.add(m);
- const e=new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry),edgeMat);e.position.copy(m.position);scene.add(e);
+ const geo=new THREE.BoxGeometry(w,h,d),tallB=!wall&&!ramp&&h>=7;if(tallB)scaleUV(geo,w,d,h);
+ const bm=wall?mat(col,Math.max(w,d),h):bmat(col,Math.max(w,d),h,boxes.length),m=new THREE.Mesh(geo,tallB&&bm.emissiveMap?[bm,roofMat]:bm);
+ if(Array.isArray(m.material)){geo.clearGroups();geo.addGroup(0,12,0);geo.addGroup(12,12,1);geo.addGroup(24,12,0)}   // 側面・屋根・側面の3描画にまとめる（描画コールを増やさない）
+ m.position.set(cx,y0+h/2,cz);m.castShadow=m.receiveShadow=true;m.userData.stat=true;scene.add(m);
+ const e=new THREE.LineSegments(new THREE.EdgesGeometry(geo),edgeMat);e.position.copy(m.position);e.userData.stat=true;scene.add(e);
 }
 const PAL=[0xbdb6a6,0x9c968a,0x7f8a8f,0xc9a86a,0xd9d4c7,0x5f6b75];
 // ユーザーの見取り図から読み取った配置 [cx,cz,w,d,h,色,y0]
@@ -41,5 +49,5 @@ for(const [cx,cz,w,d,side,h] of RAMPS){const r={minx:cx-w/2,maxx:cx+w/2,minz:cz-
  for(let k=1;k<=n;k++){const t=(k-.5)/n,off=(t-.5)*L*dir;addBox(ax==='x'?cx+off:cx,ax==='z'?cz+off:cz,ax==='x'?L/n:w,ax==='z'?L/n:d,h*k/n,0xa9a49a,0,false,true)}}
 function rampH(r,x,z){let t=r.side==='+x'?(x-r.minx)/(r.maxx-r.minx):r.side==='-x'?(r.maxx-x)/(r.maxx-r.minx):r.side==='+z'?(z-r.minz)/(r.maxz-r.minz):(r.maxz-z)/(r.maxz-r.minz);return r.h*clamp(t,0,1)}
 // 遠景
-{const g=new THREE.BoxGeometry(1,1,1);for(let i=0;i<70;i++){const a=Math.random()*2*PI,r=rnd(110,180);const h=rnd(10,45);const m=new THREE.Mesh(g,mat([0x8c98a3,0x9aa3a8,0x7b8790][i%3]));m.scale.set(rnd(8,22),h,rnd(8,22));m.position.set(Math.cos(a)*r,h/2,Math.sin(a)*r*.8);scene.add(m);}}
+{const g=new THREE.BoxGeometry(1,1,1);for(let i=0;i<70;i++){const a=Math.random()*2*PI,r=rnd(110,180);const h=rnd(10,45);const m=new THREE.Mesh(g,mat([0x8c98a3,0x9aa3a8,0x7b8790][i%3]));m.scale.set(rnd(8,22),h,rnd(8,22));m.position.set(Math.cos(a)*r,h/2,Math.sin(a)*r*.8);m.userData.stat=true;scene.add(m);}}
 

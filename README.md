@@ -119,5 +119,17 @@ node server.js        # ws://localhost:8080 で待ち受け
 ## 使用ライブラリ
 
 - [three.js](https://threejs.org/) r128（MIT License）
-  - EffectComposer / UnrealBloomPass / FXAAShader / RoomEnvironment（three.js examples）
-- フォント：Rajdhani、M PLUS 1p（Google Fonts）
+  - EffectComposer / UnrealBloomPass / FXAAShader / SSAOPass / RGBELoader / RoomEnvironment（three.js examples）
+- フォント：Oxanium、M PLUS 1p（Google Fonts）
+
+## 使用素材（マップ）
+
+[Poly Haven](https://polyhaven.com/) の素材（すべて CC0 ＝ パブリックドメイン。`assets/polyhaven/` に収録）
+
+| 素材 | 用途 | ライセンス |
+|---|---|---|
+| [Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky)（HDRI, 1k） | 空と環境光（画質「高」「標準」） | CC0 |
+| [Asphalt 02](https://polyhaven.com/a/asphalt_02)（テクスチャ, 1k） | 道路 | CC0 |
+| [Concrete Pavement](https://polyhaven.com/a/concrete_pavement)（テクスチャ, 1k） | 歩道・地面 | CC0 |
+
+外壁・看板・広告・企業ロゴは、このゲーム用に自作したものです（広告の企業・商品名はすべて架空です）。
