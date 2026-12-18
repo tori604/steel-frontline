@@ -25,12 +25,18 @@ function buildSkillHud(){const c=player?player.c:CLASSES[settings.cls];
  $('#ult .n').textContent=c.q.name;hudIco='';}
 // 上中央のスコア帯：試合の種類が変わったときだけ作り直し、あとは文字と色だけ更新する
 let objKey=null;
-function buildObj(G){const cap=!!G.cap;objKey=G;
+function buildObj(G){if(G.pl){objKey=G;const atkMe=G.pl.atk===myTeam;
+  $('#obj').innerHTML=`<div class="tb"><div class="side a"><span class="tag">${atkMe?'攻撃':'防衛'}</span><span class="sc" id="oa"></span></div><div class="mid"><div class="tm" id="ot"></div><div class="sub" id="ol"></div></div><div class="side e"><span class="sc" id="oe"></span><span class="tag">${atkMe?'防衛':'攻撃'}</span></div></div><div class="plbar"><b id="pb"></b><i style="left:33.33%"></i><i style="left:66.67%"></i><em id="pbm"></em></div>`;return}
+ const cap=!!G.cap;objKey=G;
  $('#obj').innerHTML=`<div class="tb"><div class="side a"><span class="tag">${cap?(G.cap.atk===myTeam?'攻撃':'防衛'):'味方'}</span><span class="sc" id="oa"></span></div><div class="mid"><div class="tm" id="ot"></div><div class="sub" id="ol"></div></div><div class="side e"><span class="sc" id="oe"></span><span class="tag">${cap?(G.cap.atk===myTeam?'防衛':'攻撃'):'敵'}</span></div></div>`
   +(cap?'<div class="cbar"><b id="ob"></b></div>':'')+`<div class="pts">${G.points.map((p,i)=>`<div class="pp" id="pp${i}"><span>${p.label}</span></div>`).join('')}</div>`}
 const setT=(sel,t)=>{const e=$(sel);if(e.textContent!==t)e.textContent=t};
 function updateObj(G){
  if(objKey!==G)buildObj(G);
+ if(G.pl){const P=G.pl,atkMe=P.atk===myTeam;setT('#oa',atkMe?'ATTACK':'DEFEND');setT('#oe',atkMe?'DEFEND':'ATTACK');$('#oa').style.fontSize=$('#oe').style.fontSize='15px';
+  setT('#ot',fmt(P.time));const pct=Math.round(P.s/P.L*100);
+  const txt=P.st===2?'争奪中　CONTESTED':P.ot?'延長戦　OVERTIME':P.st===3?'後退中　RETREATING':P.st===1?'前進中　'+pct+'%':'停止中　'+pct+'%';setT('#ol',txt);$('#ol').style.color=P.st===2?'var(--gold)':P.st===3?'#bbb':'';
+  const b=$('#pb');b.style.width=(P.s/P.L*100)+'%';b.style.background=P.st===2?'var(--gold)':atkMe?'var(--ally)':'var(--foe)';$('#pbm').style.left=(P.s/P.L*100)+'%';return}
  if(G.cap){const C=G.cap,atkMe=C.atk===myTeam;setT('#oa',atkMe?'ATTACK':'DEFEND');setT('#oe',atkMe?'DEFEND':'ATTACK');$('#oa').style.fontSize=$('#oe').style.fontSize='15px';
   setT('#ot',fmt(C.time));setT('#ol','拠点 '+Math.min(C.idx+1,G.points.length)+' / '+G.points.length);const b=$('#ob');b.style.width=C.prog+'%';b.style.background=atkMe?'var(--ally)':'var(--foe)';
   G.points.forEach((p,i)=>{const e=$('#pp'+i),cur=i===C.idx,done=i<C.idx;e.style.setProperty('--p',done?100:cur?C.prog:0);e.style.setProperty('--c',cur?(p.contested?'#ffd45a':atkMe?'#5db4ff':'#ff7a45'):done?(atkMe?'#5db4ff':'#ff7a45'):'#888');e.classList.toggle('ct',cur&&p.contested);e.style.opacity=cur||done?1:.5})}
@@ -48,7 +54,8 @@ function updatePmarks(G){
   let sx=(x+1)/2*W,sy=(1-y)/2*H;const on=!behind&&sx>L&&sx<R&&sy>T&&sy<B;let ang=0;
   if(!on){const cx=(L+R)/2,cy=(T+B)/2;let dx=sx-cx,dy=sy-cy;if(Math.abs(dx)<1&&Math.abs(dy)<1)dy=1;const k=Math.min((R-L)/2/Math.max(Math.abs(dx),1e-6),(B-T)/2/Math.max(Math.abs(dy),1e-6));ang=Math.atan2(dy,dx);sx=cx+dx*k;sy=cy+dy*k}
   let col,prog;
-  if(G.cap){col=p.contested?'#ffd45a':G.cap.atk===myTeam?'#5db4ff':'#ff7a45';prog=G.cap.prog}
+  if(G.pl){const i=G.points.indexOf(p),atkC=G.pl.atk===myTeam?'#5db4ff':'#ff7a45';prog=p.isCargo?p.prog:0;col=p.isCargo?(p.contested?'#ffd45a':atkC):i-1<G.pl.cp?'#6a7480':i===3?atkC:'#f2f6fa'}
+  else if(G.cap){col=p.contested?'#ffd45a':G.cap.atk===myTeam?'#5db4ff':'#ff7a45';prog=G.cap.prog}
   else{prog=p.owner>=0?100:Math.abs(p.prog);col=p.contested?'#ffd45a':p.owner>=0?(p.owner===myTeam?'#5db4ff':'#ff7a45'):(p.prog!==0?((p.prog>0)===(myTeam===0)?'#5db4ff':'#ff7a45'):'#ddd')}
   d.style.transform=`translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px)`;d.classList.toggle('off',!on);d.style.setProperty('--a',ang+'rad');d.style.setProperty('--c',col);d.style.setProperty('--p',prog);
   const dist=Math.round(Math.hypot(p.x-u.pos.x,p.z-u.pos.z))+'m';if(d._d!==dist){d._d=dist;d.querySelector('span').textContent=dist}}
@@ -91,7 +98,13 @@ function drawMini(){const W=240,Hh=172,sx=W/(2*MX+4),sz=Hh/(2*MZ+4),X=x=>(x+MX+2
  c.lineWidth=1;for(const b of boxes)if(!b.wall){const a=.05+Math.min(b.maxy,18)/18*.16;c.fillStyle=`rgba(170,215,255,${a.toFixed(2)})`;c.strokeStyle='rgba(170,215,255,.32)';
   const x=X(b.minx),z=Z(b.minz),w=(b.maxx-b.minx)*sx,h=(b.maxz-b.minz)*sz;c.fillRect(x,z,w,h);c.strokeRect(x+.5,z+.5,w-1,h-1)}
  // 拠点：細いリングと、占拠の進みを示す円弧
- for(const p of game.points){if(!p.g.visible)continue;const r=PR*sx,cx=X(p.x),cz=Z(p.z);
+ if(game.pl){const P=game.pl,pp=P.mesh?plBuildPath().P:null;
+  c.strokeStyle='rgba(255,255,255,.42)';c.lineWidth=2;c.setLineDash([5,4]);c.beginPath();pp.forEach((q,i)=>i?c.lineTo(X(q[0]),Z(q[1])):c.moveTo(X(q[0]),Z(q[1])));c.stroke();c.setLineDash([]);
+  const atkC=P.atk===myTeam?AL:FO;c.strokeStyle=`rgb(${atkC})`;c.lineWidth=2.6;c.beginPath();for(let i=0;i<=P.s&&i<pp.length;i++){const q=pp[i];i?c.lineTo(X(q[0]),Z(q[1])):c.moveTo(X(q[0]),Z(q[1]))}c.stroke();
+  P.marks.forEach((m,i)=>{const cx=X(m.x),cz=Z(m.z),done=i<P.cp;c.fillStyle=i===2?`rgb(${atkC})`:done?'rgba(120,130,140,.9)':'rgba(255,255,255,.95)';c.beginPath();c.arc(cx,cz,i===2?4.2:3.2,0,7);c.fill();c.fillStyle='#07101a';c.font='700 6px Oxanium,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(i===2?'G':String(i+1),cx,cz+.4)});
+  const vx=X(P.x),vz=Z(P.z);c.strokeStyle=P.st===2?'rgba(255,212,90,.8)':`rgba(${atkC},.6)`;c.lineWidth=1;c.beginPath();c.arc(vx,vz,PL.RANGE*sx,0,7);c.stroke();
+  c.save();c.translate(vx,vz);c.rotate(-P.yaw);c.fillStyle=P.st===2?'#ffd45a':`rgb(${atkC})`;c.fillRect(-3,-5.5,6,11);c.fillStyle='#fff';c.fillRect(-1.2,-5.5,2.4,3);c.restore()}
+ else for(const p of game.points){if(!p.g.visible)continue;const r=PR*sx,cx=X(p.x),cz=Z(p.z);
   let col,prog;if(game.cap){col=p.contested?'255,212,90':game.cap.atk===myTeam?AL:FO;prog=game.cap.prog}
   else{prog=p.owner>=0?100:Math.abs(p.prog);col=p.contested?'255,212,90':p.owner>=0?(p.owner===myTeam?AL:FO):p.prog!==0?((p.prog>0)===(myTeam===0)?AL:FO):'220,220,220'}
   c.strokeStyle='rgba(255,255,255,.25)';c.lineWidth=1;c.beginPath();c.arc(cx,cz,r,0,7);c.stroke();

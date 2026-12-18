@@ -7,7 +7,7 @@ const { WebSocketServer } = require('ws');
 const PORT = process.env.PORT || 8080;
 const MAX_PLAYERS = 12, TEAM_SIZE = 6;
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 紛らわしい文字（I,O,0,1）を除く
-const MODES = ['dom', 'cap'];        // ドミネーション / ポイントキャプチャー（チームAが攻撃）
+const MODES = ['dom', 'cap', 'pla', 'pld'];        // ドミネーション / ポイントキャプチャー（チームAが攻撃）
 const CLASS_COUNT = 6, DIFF_COUNT = 3;
 
 const rooms = new Map();             // code -> room
