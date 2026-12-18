@@ -89,3 +89,5 @@
 .sk .k{position:absolute;left:-2px;top:-2px;width:20px;height:20px;border-radius:50%;background:#0b121b;box-shadow:0 0 0 1px var(--hl);font:600 11px var(--fnum);display:grid;place-items:center;color:var(--ally2)}
 .sk .c{position:absolute;inset:0;display:grid;place-items:center;font:600 24px var(--fnum);color:#fff}
 .sk.cool{color:var(--dim)}
+
+#obj .plbar{height:5px;background:rgba(255,255,255,.14);margin:7px 30px 0;position:relative}#obj .plbar b{position:absolute;inset:0 auto 0 0;background:var(--ally)}#obj .plbar i{position:absolute;top:-4px;width:2px;height:13px;background:#fff;opacity:.85;transform:translateX(-1px)}#obj .plbar em{position:absolute;top:-3px;width:11px;height:11px;background:#fff;transform:translateX(-5px) rotate(45deg);box-shadow:0 0 6px rgba(255,255,255,.7)}

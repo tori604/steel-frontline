@@ -3,6 +3,7 @@ function castShot(src,o,d,maxT){
  let best=maxT,unit=null,head=false,shield=null,t;
  for(const b of boxes){t=rayBox(o,d,b);if(t<best)best=t}
  for(const s of shields){if(s.team===src.team)continue;t=rayShield(o,d,s);if(t<best){best=t;shield=s}}
+ if(game.pl){t=rayPayload(o,d);if(t<best){best=t;unit=null;shield=null}}   // カーゴは弾を止める
  for(const u of units){if(!u.alive||u.team===src.team)continue;
   const x=u.pos.x,y=u.pos.y,z=u.pos.z;
   t=raySphere(o,d,x,y+2.78,z,.5);if(t<best){best=t;unit=u;head=true;shield=null}
@@ -66,7 +67,7 @@ function damageAuth(t,amt,src,opt={}){
 }
 function kill(t,src){
  if(online.active){if(t.proxy)t.needDeadSnap=true;if(netAuth())netEvt({k:'kill',t:t.uid,s:src?src.uid:-1})}
- t.alive=false;t.hp=0;t.deaths++;t.respawnT=game.cap?(t.team===game.cap.atk?4:8):6;
+ t.alive=false;t.hp=0;t.deaths++;t.respawnT=atkOf()>=0?(t.team===atkOf()?4:8):6;
  if(t.mech)t.mech.marker.visible=false;
  if(!motionDie(t)){boom(new V3(t.pos.x,t.pos.y+1.6,t.pos.z),3.2,0xff8a3a);sfx('boom',.7,t.pos)} // 機体の見た目がある場合は、崩れ落ちてから爆発（mech.js）
  if(src&&src!==t){src.kills++;game.kills[src.team]++;src.ult=Math.min(100,src.ult+12);if(src.isPlayer)sfx('kill')}
@@ -96,6 +97,7 @@ function updateProjs(dt){
    if(p.pos.y<=.05)hit=true;
    if(!hit)for(const b of boxes)if(p.pos.x>b.minx&&p.pos.x<b.maxx&&p.pos.z>b.minz&&p.pos.z<b.maxz&&p.pos.y<b.maxy&&p.pos.y>b.miny){hit=true;break}
    if(!hit)for(const s of shields)if(s.team!==p.owner.team&&inShield(p.pos,s)){hit=true;break}
+   if(!hit&&game.pl&&inPayload(p.pos))hit=true;
    if(!hit)for(const u of units){if(!u.alive||u.team===p.owner.team)continue;const dx=p.pos.x-u.pos.x,dz=p.pos.z-u.pos.z,dy=p.pos.y-u.pos.y;if(dx*dx+dz*dz<1.3&&dy>-.2&&dy<3.3){hit=true;break}}}
   p.m.position.copy(p.pos);
   if(hit&&p.vis){if(p.life<=0){scene.remove(p.m);p.m.material.dispose();projs.splice(i,1)}else{p.frozen=true;p.life=Math.min(p.life,.8)}continue}

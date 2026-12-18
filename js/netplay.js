@@ -43,6 +43,7 @@ function netTick(now) {
 function gEvent() {
   const G = game, e = { k: 'g', sc: G.score.slice(), st: r2(G.scoreT), kl: G.kills.slice(), p: G.points.map(p => [p.owner, r1(p.prog), p.contested ? 1 : 0]), s: online.units.map(u => [u.kills, u.deaths, Math.round(u.dmg)]) };
   if (G.cap) e.c = [G.cap.idx, r1(G.cap.prog), r1(G.cap.time)];
+  if (G.pl) e.pl = [r2(G.pl.s), G.pl.cp, r1(G.pl.time), r1(G.pl.idle), G.pl.st, G.pl.ot ? 1 : 0];
   return e;
 }
 function applyG(e) {
@@ -62,6 +63,11 @@ function applyG(e) {
     }
     C.prog = e.c[1]; C.time = e.c[2];
   }
+  if (G.pl && e.pl) {
+    const P = G.pl;
+    P.sNet = e.pl[0]; P.time = e.pl[2]; P.idle = e.pl[3]; P.st = e.pl[4]; P.ot = !!e.pl[5];
+    if (e.pl[1] !== P.cp) { P.cp = e.pl[1]; plPassed(P) }
+  }
   e.s.forEach((s, i) => { const u = online.units[i]; if (u) { u.kills = s[0]; u.deaths = s[1]; u.dmg = s[2] } });
 }
 
@@ -80,6 +86,7 @@ function netPlayerLeft(id, hostId) {
     } else if (u.proxy) u.snaps = [];
   }
   if (me && was !== online.id) {
+    if (game.pl) { game.pl.s = game.pl.sNet; game.pl.idle = game.pl.idle || 0 }   // 護送の進み具合は直近の配信から続ける
     online.hpSent = {}; online.dmgAcc = {}; online.shdAcc = {};
     say('ホストを引き継ぎました。ボットと試合の進行はこの端末が担当します', 4); netMsg('ホストを引き継ぎました');
   } else if (was !== hostId) netMsg('ホストが交代しました');

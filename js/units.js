@@ -12,6 +12,7 @@ function setClass(u,ci){u.ci=ci;u.c=CLASSES[ci];u.maxhp=u.c.hp;
  if(!u.isPlayer){u.mech=buildMech(u.c.id,u.team);scene.add(u.mech.g)}else{buildViewmodel(u.c.id);buildSkillHud()}}
 function spawnPoint(team){const s=sideOf(team);
  if(game.cap&&game.cap.idx>=1&&team===game.cap.atk)return new V3(rnd(-14,-8),0,rnd(-2,2));
+ if(game.pl){const p=plSpawn(team);if(p)return p}
  return new V3(s*rnd(75,84),0,rnd(-12,12))}
 function spawn(u){if(u.ci!==u.nextCi)setClass(u,u.nextCi);
  u.pos.copy(spawnPoint(u.team));u.vel.set(0,0,0);u.hp=u.maxhp;u.ammo=u.c.wpn.mag;u.reloadT=0;u.fireT=0;u.alive=true;u.tshield=0;u.dashT=0;u.charge=null;

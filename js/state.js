@@ -9,5 +9,6 @@ const later=(t,fn)=>game.timers.push({t,fn});
 // データ上は team 0 = Aチーム、team 1 = Bチームで固定。見た目の敵味方は myTeam から相対で決める（rel）
 let myTeam=0;const rel=t=>t===myTeam?0:1;
 // 出撃側：ポイントキャプチャーは攻撃側が左(-)・防衛側が右(+)、ドミネーションはAが左
-const sideOf=team=>game&&game.cap?(team===game.cap.atk?-1:1):(team===0?-1:1);
+const atkOf=()=>game?(game.cap?game.cap.atk:game.pl?game.pl.atk:-1):-1;
+const sideOf=team=>atkOf()>=0?(team===atkOf()?-1:1):(team===0?-1:1);
 

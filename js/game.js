@@ -1,12 +1,13 @@
 /* ---------- ゲーム進行 ---------- */
 function clearWorld(){for(const d of dnums)d.el.remove();dnums.length=0;for(const u of units)if(u.mech){scene.remove(u.mech.g);scene.remove(u.mech.marker)}units.length=0;
  for(const a of[projs,shields,zones])for(const x of a)scene.remove(x.m);projs.length=shields.length=zones.length=0;
- for(const f of fx)scene.remove(f.m);fx.length=0;if(game)for(const p of game.points)scene.remove(p.g)}
+ for(const f of fx)scene.remove(f.m);fx.length=0;if(game){plClear();for(const p of game.points)scene.remove(p.g)}}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 function startGame(){applyGfx();
  clearWorld();const mid=MODES[settings.mode].id;myTeam=online.active?online.myTeam:0;
- game={running:true,paused:false,over:false,diff:DIFFS[settings.diff],timers:[],score:[0,0],scoreT:0,time:0,kills:[0,0],points:[],cap:null,spotT:0};
+ game={running:true,paused:false,over:false,diff:DIFFS[settings.diff],timers:[],score:[0,0],scoreT:0,time:0,kills:[0,0],points:[],cap:null,pl:null,spotT:0};
  if(mid==='dom')game.points=[[-47.5,0,'A'],[0,0,'B'],[47.4,0,'C']].map(p=>makePoint(...p));
+ else if(mid==='pla'||mid==='pld'){const r=plCreate(mid==='pla'?0:1);game.pl=r.pl;game.points=r.points}
  else{game.cap={atk:mid==='atk'?0:1,idx:0,prog:0,time:240};game.points=[[0,0,'1'],[47.4,0,'2']].map(p=>makePoint(...p));game.points[1].g.visible=false}
  if(online.active){ // オンライン：ロビーで決めた編成（net.js）
   netInitMatch();
@@ -20,7 +21,7 @@ function startGame(){applyGfx();
  }
  $('#menu').style.display='none';$('#result').style.display='none';$('#dead').style.display='none';$('#hud').style.display='block';$('#feed').innerHTML='';
  buildSkillHud();
- say(mid==='dom'?'拠点A・B・Cを確保し、先に120点を目指しましょう':mid==='atk'?'攻撃側：制限時間内に拠点1、続けて拠点2を確保せよ':'防衛側：拠点を守り抜け',3.5);
+ say(mid==='dom'?'拠点A・B・Cを確保し、先に120点を目指しましょう':mid==='pla'?'攻撃側：輸送ユニット『カーゴ』のそばで守り、ゴールまで護送せよ':mid==='pld'?'防衛側：カーゴを止めろ。範囲内に入って進行を阻め':mid==='atk'?'攻撃側：制限時間内に拠点1、続けて拠点2を確保せよ':'防衛側：拠点を守り抜け',3.5);
  if(!freeLook)lock();
 }
 function endGame(win){if(game.over)return;game.over=true;mouseDown=false;

@@ -31,7 +31,7 @@ const CLASSES=[
   e:{name:'クラスターミサイル',cd:9},f:{name:'ホバー',cd:10},q:{name:'ギガキャノン'},
   desc:'爆風で拠点の敵をまとめて崩す砲撃機'},
 ];
-const MODES=[{id:'dom',name:'ドミネーション'},{id:'atk',name:'ポイントキャプチャー（攻撃）'},{id:'def',name:'ポイントキャプチャー（防衛）'}];
+const MODES=[{id:'dom',name:'ドミネーション'},{id:'atk',name:'ポイントキャプチャー（攻撃）'},{id:'def',name:'ポイントキャプチャー（防衛）'},{id:'pla',name:'ペイロード（攻撃）'},{id:'pld',name:'ペイロード（防衛）'}];
 const DIFFS=[{name:'やさしい',aim:.05,react:.5,turn:8,head:.05},{name:'ふつう',aim:.028,react:.3,turn:12,head:.15},{name:'つよい',aim:.015,react:.16,turn:17,head:.3}];
 const settings={cls:0,mode:0,diff:1,gfx:1,fps:0,ssao:0};   // 初めて遊ぶ人の画質は「標準」。保存済みの設定があればそちらを使う
 const GFX=[{name:'高画質',pr:1.75,sh:4096,bloom:true},{name:'標準',pr:1.5,sh:2048,bloom:true},{name:'軽量',pr:1,sh:1024,bloom:false}];

@@ -11,6 +11,7 @@ function makePoint(x,z,label){const g=new THREE.Group();g.position.set(x,0,z);
 function countOn(p){const c=[0,0];for(const u of units)if(u.alive&&Math.hypot(u.pos.x-p.x,u.pos.z-p.z)<PR&&u.pos.y<4)c[u.team]++;return c}
 function capRate(n){return 10+4*Math.min(n,3)}
 function updateMode(dt){
+ if(game.pl)return payloadUpdate(dt);
  const G=game,auth=netAuth(); // 拠点・スコア・時間・勝敗はホスト（または1人用）だけが計算。他の人はホストからの配信（netplay.js の applyG）を表示するだけ
  if(G.cap){const C=G.cap,p=G.points[C.idx];if(!p)return;const c=countOn(p);const a=c[C.atk],d=c[1-C.atk];
   if(auth){p.contested=a>0&&d>0;

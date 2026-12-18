@@ -17,7 +17,8 @@ function walkLine(a,b){const L=Math.hypot(b.x-a.x,b.z-a.z),n=Math.ceil(L);for(le
 
 /* ---------- ボットAI ---------- */
 function chooseGoal(u){const G=game;let P;
- if(G.cap){const p=G.points[G.cap.idx],atk=u.team===G.cap.atk;let n=0;for(const a of units)if(a.alive&&a.team===u.team&&a.pos.x>p.x-34)n++;
+ if(G.pl)P=plGoal(u);
+ else if(G.cap){const p=G.points[G.cap.idx],atk=u.team===G.cap.atk;let n=0;for(const a of units)if(a.alive&&a.team===u.team&&a.pos.x>p.x-34)n++;
   if(atk&&n<4&&u.pos.x<p.x-14)P=new V3(p.x-24+rnd(-3,3),0,rnd(-2,2));else P=new V3(p.x+rnd(-5,5)+(atk?0:3),0,p.z+rnd(-5,5));}
  else{const c=G.points.filter(p=>p.owner!==u.team);const list=c.length?c:G.points;let best=null,bs=1e9;
   for(const p of list){const s=Math.hypot(p.x-u.pos.x,p.z-u.pos.z)+Math.random()*30+(p.owner>=0&&p.owner!==u.team?-6:0);if(s<bs){bs=s;best=p}}

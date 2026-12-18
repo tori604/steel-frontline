@@ -61,7 +61,7 @@ function netHandle(m) {
 
 /* --- ロビー画面 --- */
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const NET_MODES = [['dom', 'ドミネーション'], ['cap', 'ポイントキャプチャー（Aが攻撃）']];
+const NET_MODES = [['dom', 'ドミネーション'], ['cap', 'ポイントキャプチャー（Aが攻撃）'], ['pla', 'ペイロード（Aが攻撃）'], ['pld', 'ペイロード（Aが防衛）']];
 function renderLobby() {
   const L = online.lobby; if (!L) return;
   const me = L.players.find(p => p.id === online.id), host = isHost();
@@ -119,7 +119,7 @@ function startOnline(m) {
   }
   online.saved = { mode: settings.mode, diff: settings.diff };
   settings.diff = L.diff;
-  settings.mode = L.mode === 'dom' ? 0 : 1;   // ポイントキャプチャーはチームAが攻撃側
+  settings.mode = { dom: 0, cap: 1, pla: 3, pld: 4 }[L.mode] ?? 0;   // ポイントキャプチャー・ペイロードは、チームAが攻撃側（pld はAが防衛側）
   online.myTeam = me.team; online.hostId = L.hostId; online.roster = roster; online.active = true;
   $('#lobby').style.display = 'none';
   initAudio(); startGame();
